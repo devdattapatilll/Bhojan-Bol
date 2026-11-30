@@ -3,38 +3,58 @@ from datetime import datetime, time, timedelta, timezone
 import io
 import os
 from pathlib import Path
+import re
 import sqlite3
 import subprocess
 import tempfile
 import threading
+import urllib.request
 from uuid import UUID
 
 import edge_tts
-from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 import numpy as np
 from pydantic import BaseModel, Field
+import soundfile as sf
 from starlette.concurrency import run_in_threadpool
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 MODELS_DIR = DATA / "models"
+KOKORO_DIR = MODELS_DIR / "kokoro"
 IST = timezone(timedelta(hours=5, minutes=30))
-STT_MODEL = os.getenv("BHOJAN_STT_MODEL", "small")
-TTS_VOICE = os.getenv("BHOJAN_TTS_VOICE", "hi-IN-SwaraNeural")
-MAX_AUDIO_BYTES = 15 * 1024 * 1024
-HINDI_PROMPT = (
-    "आज खिचड़ी चखी। दाल, चावल, रोटी, सब्जी, हलवा, दलिया। "
-    "दर्ज करो, बदलें, रद्द करो, आज की टिप्पणी सुनाओ।"
+
+STT_MODEL = os.getenv("BHOJAN_STT_MODEL", "large-v3-turbo")
+TTS_VOICE_HI = os.getenv("BHOJAN_TTS_VOICE_HI", "hf_alpha")
+TTS_VOICE_EN = os.getenv("BHOJAN_TTS_VOICE_EN", "af_heart")
+EDGE_VOICE_HI = os.getenv("BHOJAN_EDGE_VOICE_HI", "hi-IN-SwaraNeural")
+EDGE_VOICE_EN = os.getenv("BHOJAN_EDGE_VOICE_EN", "en-IN-NeerjaNeural")
+
+KOKORO_MODEL_URL = (
+    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx"
 )
+KOKORO_VOICES_URL = (
+    "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
+)
+
+MAX_AUDIO_BYTES = 15 * 1024 * 1024
+BILINGUAL_PROMPT = (
+    "Ramesh ne mujhe ₹500 diye. Ramesh ko mujhe ₹500 dene hain. "
+    "I should give ₹500 to Ramesh. आज खिचड़ी चखी। "
+    "दर्ज करो, बदलें, रद्द करो, save, change, cancel, delete."
+)
+DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 
 _stt_model = None
 _stt_lock = threading.Lock()
+_kokoro_bundle = None
+_kokoro_lock = threading.Lock()
 
 
 def _get_stt_model():
-    """Lazily load and cache the local faster-whisper model on first request."""
+    """Lazily load and cache faster-whisper (large-v3-turbo) on first STT request."""
     global _stt_model
     if _stt_model is not None:
         return _stt_model
@@ -52,8 +72,44 @@ def _get_stt_model():
     return _stt_model
 
 
+def _download_file(url: str, dest: Path) -> None:
+    """Atomically download a model file into the persistent volume."""
+    if dest.exists() and dest.stat().st_size > 0:
+        return
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = dest.with_suffix(dest.suffix + ".part")
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Bhojan-Bol/1.0"})
+        with urllib.request.urlopen(req, timeout=180) as resp, open(tmp_path, "wb") as out:
+            while chunk := resp.read(1024 * 256):
+                out.write(chunk)
+        os.replace(tmp_path, dest)
+    except Exception:
+        if tmp_path.exists():
+            tmp_path.unlink(missing_ok=True)
+        raise
+
+
+def _get_kokoro():
+    """Lazily download and initialize Kokoro-82M ONNX + Tokenizer for Hindi & English."""
+    global _kokoro_bundle
+    if _kokoro_bundle is not None:
+        return _kokoro_bundle
+    with _kokoro_lock:
+        if _kokoro_bundle is None:
+            from kokoro_onnx import Kokoro
+            from kokoro_onnx.tokenizer import Tokenizer
+
+            model_path = KOKORO_DIR / "kokoro-v1.0.onnx"
+            voices_path = KOKORO_DIR / "voices-v1.0.bin"
+            _download_file(KOKORO_MODEL_URL, model_path)
+            _download_file(KOKORO_VOICES_URL, voices_path)
+            _kokoro_bundle = (Kokoro(str(model_path), str(voices_path)), Tokenizer())
+    return _kokoro_bundle
+
+
 def _load_audio_16k(audio_path: str) -> np.ndarray:
-    """Decode browser audio into 16kHz mono float32 PCM via ffmpeg."""
+    """Decode any browser audio format into 16kHz mono float32 PCM via ffmpeg."""
     cmd = [
         "ffmpeg",
         "-nostdin",
@@ -78,20 +134,39 @@ def _load_audio_16k(audio_path: str) -> np.ndarray:
     return np.frombuffer(proc.stdout, dtype=np.float32).copy()
 
 
-def _transcribe_file(audio_path: str) -> tuple[str, str]:
-    """Run Hindi speech-to-text transcription on an audio file path."""
+def _transcribe_file(audio_path: str, lang_hint: str = "auto") -> tuple[str, str]:
+    """Transcribe Hindi, English, or Hinglish speech using faster-whisper."""
     audio = _load_audio_16k(audio_path)
     model = _get_stt_model()
+    language = lang_hint if lang_hint in {"hi", "en"} else None
     segments, info = model.transcribe(
         audio,
-        language="hi",
+        language=language,
         task="transcribe",
         beam_size=5,
         vad_filter=True,
-        initial_prompt=HINDI_PROMPT,
+        initial_prompt=BILINGUAL_PROMPT,
     )
     text = " ".join(seg.text.strip() for seg in segments if seg.text.strip())
-    return text.strip(), getattr(info, "language", "hi")
+    return text.strip(), getattr(info, "language", language or "auto")
+
+
+def _synthesize_kokoro(phrase: str, lang_hint: str = "auto") -> bytes:
+    """Synthesize Hindi or English speech locally using open-source Kokoro-82M ONNX."""
+    kokoro, tokenizer = _get_kokoro()
+    is_hindi = lang_hint == "hi" or bool(DEVANAGARI_RE.search(phrase))
+    if is_hindi:
+        phonemes = tokenizer.phonemize(phrase, lang="hi")
+        voice = TTS_VOICE_HI
+    else:
+        phonemes = tokenizer.phonemize(phrase, lang="en-us")
+        voice = TTS_VOICE_EN
+    samples, sample_rate = kokoro.create(
+        phonemes, voice=voice, speed=1.0, is_phonemes=True
+    )
+    wav_buf = io.BytesIO()
+    sf.write(wav_buf, samples, sample_rate, format="WAV")
+    return wav_buf.getvalue()
 
 
 def database():
@@ -121,19 +196,24 @@ class Entry(BaseModel):
 
 class TtsRequest(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    lang: str = Field(default="auto", pattern="^(auto|hi|en)$")
 
 
 @app.get("/api/voice-info")
 def voice_info():
     return {
         "stt_model": f"faster-whisper ({STT_MODEL})",
-        "tts_voice": f"edge-tts ({TTS_VOICE})",
+        "tts_model": f"Kokoro-82M ({TTS_VOICE_HI} / {TTS_VOICE_EN})",
         "stt_loaded": _stt_model is not None,
+        "tts_loaded": _kokoro_bundle is not None,
     }
 
 
 @app.post("/api/stt")
-async def speech_to_text(file: UploadFile = File(...)):
+async def speech_to_text(
+    file: UploadFile = File(...),
+    lang: str = Form("auto"),
+):
     payload = await file.read()
     if not payload:
         raise HTTPException(422, "Empty audio payload")
@@ -146,8 +226,8 @@ async def speech_to_text(file: UploadFile = File(...)):
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
             tmp.write(payload)
             tmp_path = tmp.name
-        text, language = await run_in_threadpool(_transcribe_file, tmp_path)
-        return {"text": text, "model": STT_MODEL, "language": language}
+        text, detected = await run_in_threadpool(_transcribe_file, tmp_path, lang)
+        return {"text": text, "model": STT_MODEL, "language": detected}
     except HTTPException:
         raise
     except Exception as exc:
@@ -162,23 +242,37 @@ async def text_to_speech(payload: TtsRequest):
     phrase = payload.text.strip()
     if not phrase:
         raise HTTPException(422, "Empty speech text")
-    buffer = io.BytesIO()
-    try:
-        communicate = edge_tts.Communicate(phrase, TTS_VOICE)
-        async for chunk in communicate.stream():
-            if chunk.get("type") == "audio":
-                buffer.write(chunk["data"])
-    except Exception as exc:
-        raise HTTPException(503, f"TTS unavailable: {exc}") from exc
 
-    audio_bytes = buffer.getvalue()
-    if not audio_bytes:
-        raise HTTPException(503, "TTS returned empty audio")
-    return Response(
-        content=audio_bytes,
-        media_type="audio/mpeg",
-        headers={"Cache-Control": "no-store"},
-    )
+    try:
+        wav_bytes = await run_in_threadpool(_synthesize_kokoro, phrase, payload.lang)
+        return Response(
+            content=wav_bytes,
+            media_type="audio/wav",
+            headers={"Cache-Control": "no-store"},
+        )
+    except Exception:
+        # Fallback to edge-tts if Kokoro ONNX weights are unavailable
+        voice = (
+            EDGE_VOICE_HI
+            if (payload.lang == "hi" or DEVANAGARI_RE.search(phrase))
+            else EDGE_VOICE_EN
+        )
+        buffer = io.BytesIO()
+        try:
+            communicate = edge_tts.Communicate(phrase, voice)
+            async for chunk in communicate.stream():
+                if chunk.get("type") == "audio":
+                    buffer.write(chunk["data"])
+        except Exception as exc:
+            raise HTTPException(503, f"TTS unavailable: {exc}") from exc
+        audio_bytes = buffer.getvalue()
+        if not audio_bytes:
+            raise HTTPException(503, "TTS returned empty audio")
+        return Response(
+            content=audio_bytes,
+            media_type="audio/mpeg",
+            headers={"Cache-Control": "no-store"},
+        )
 
 
 @app.get("/api/today")
@@ -207,6 +301,16 @@ def save(entry: Entry):
         if row["text"] != note:
             raise HTTPException(409, "This entry was already confirmed with different text")
         return dict(row)
+
+
+@app.delete("/api/entries/{entry_id}")
+def remove(entry_id: UUID):
+    key = str(entry_id)
+    with closing(database()) as connection, connection:
+        cursor = connection.execute("DELETE FROM entries WHERE id = ?", (key,))
+        if cursor.rowcount == 0:
+            raise HTTPException(404, "Entry not found")
+        return {"deleted": key}
 
 
 app.mount("/", StaticFiles(directory=ROOT / "static", html=True), name="register")
