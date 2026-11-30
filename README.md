@@ -24,11 +24,11 @@ Install Docker with Compose, clone this repository, and run `docker compose up` 
 3. After readback say **दर्ज करो**. Check the saved text. Repeat the flow with **रद्द करो** and check that no additional entry appears.
 4. Refresh. Tap the microphone and say **आज की टिप्पणी सुनाओ**. Hear the latest saved record. Restart the container and check it again.
 
-The demo depends on the browser's Hindi speech recognition and an installed or available Hindi synthesis voice. Accuracy and microphone permissions vary. Chrome may transmit audio to its recognition provider and require internet. If the microphone is blocked, allow access for localhost and retry. If no Hindi voice appears, enable Hindi speech on the device and reload. Use HTTPS for a remotely hosted microphone demo. The app never stores audio. It does store confirmed statements locally; use fictitious, non-identifying observations. No clinical or food safety determination is made.
+The demo uses backend Hindi speech recognition (`faster-whisper`, cached inside the persistent Docker data volume on first microphone use) and neural Hindi voice readback (`edge-tts` with `hi-IN-SwaraNeural`), with automatic browser speech fallback when needed. Accuracy and microphone permissions vary. If the microphone is blocked, allow access for localhost and retry. Use HTTPS for a remotely hosted microphone demo. The app never stores audio. It does store confirmed statements locally; use fictitious, non-identifying observations. No clinical or food safety determination is made.
 
 ## Implementation
 
-Vanilla JavaScript manages draft, correction, confirmation and retrieval states. The speech recognizer stops before readback. FastAPI validates confirmed observations. SQLite uses a client-generated entry ID for duplicate-safe retries. The server timestamps entries and calculates today's boundaries in India. The MagicPath preview uses browser-local demo storage; Docker uses SQLite.
+Vanilla JavaScript manages draft, correction, confirmation and retrieval states, capturing microphone audio with automatic silence detection. FastAPI handles confirmed observations in SQLite, transcribes Hindi audio locally via `faster-whisper` (`BHOJAN_STT_MODEL`, default `small`), and synthesizes Hindi speech via `edge-tts` (`BHOJAN_TTS_VOICE`, default `hi-IN-SwaraNeural`). SQLite uses a client-generated entry ID for duplicate-safe retries. The server timestamps entries and calculates today's boundaries in India.
 
 ## Evaluation
 
