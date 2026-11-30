@@ -3,83 +3,115 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#143c33">
+  <meta name="theme-color" content="#f4f8f1">
   <title>भोजन बोल | स्वाद रजिस्टर</title>
   <link rel="stylesheet" href="/register.css">
 </head>
 <body>
   <div class="bb-shell" lang="hi">
     <header class="mast">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 42 42">
-            <path d="M5 21h32c-2 9-7 13-16 13S7 30 5 21Z" fill="currentColor"/>
-            <path d="M13 16c-5-5 4-6 0-11m8 11c-5-5 4-6 0-12m8 12c-5-5 4-6 0-11M13 37h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-          </svg>
-        </span>
-        <strong>भोजन बोल</strong>
-      </div>
-      <div class="mast-meta">
-        <span class="voice-pill" data-ui="voiceBadge">SwaraNeural · Whisper</span>
-        <span class="school">प्रदर्शन विद्यालय</span>
+      <div class="mast-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 42 42">
+              <path d="M5 21h32c-2 9-7 13-16 13S7 30 5 21Z" fill="currentColor"/>
+              <path d="M13 16c-5-5 4-6 0-11m8 11c-5-5 4-6 0-12m8 12c-5-5 4-6 0-11M13 37h16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <div class="brand-text">
+            <strong>भोजन बोल</strong>
+            <span>प्रदर्शन विद्यालय</span>
+          </div>
+        </div>
+        <div class="mast-meta">
+          <span class="voice-pill" data-ui="voiceBadge">SwaraNeural · Whisper</span>
+          <span class="avatar-dot" aria-hidden="true"></span>
+        </div>
       </div>
     </header>
 
     <main>
       <div class="title">
         <div>
-          <p class="eyebrow">मध्याह्न भोजन</p>
+          <p class="eyebrow">मध्याह्न भोजन कार्यक्रम</p>
           <h1>स्वाद रजिस्टर</h1>
         </div>
-        <time data-ui="date"></time>
+        <time class="date-pill" data-ui="date"></time>
       </div>
 
       <div class="columns">
         <section class="capture" data-ui="capture" aria-labelledby="record-title">
-          <div class="section-label"><i></i> टिप्पणी दर्ज करें</div>
-          <h2 id="record-title">आज का भोजन<br>कैसा था?</h2>
-          <p class="lead">माइक दबाएँ और चखने के बाद अपनी टिप्पणी बोलें।</p>
-
-          <button class="talk" data-ui="talk" type="button">
-            <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9">
-              <rect x="9" y="2" width="6" height="13" rx="3"/>
-              <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
-            </svg>
-            <span data-ui="talkLabel">बोलना शुरू करें</span>
-          </button>
-
-          <p class="status" data-ui="status" role="status">माइक तैयार है</p>
-
-          <div class="draft" data-ui="draftBox" hidden>
-            <small>अभी दर्ज नहीं हुआ</small>
-            <p data-ui="draft"></p>
+          <div class="hero-banner">
+            <div class="hero-top">
+              <span class="pill-tag">टिप्पणी दर्ज करें</span>
+              <span class="live-dot"><i></i> तैयार</span>
+            </div>
+            <h2 id="record-title">आज का भोजन<br>कैसा था?</h2>
+            <div class="hero-sun" aria-hidden="true"></div>
           </div>
 
-          <div class="actions" data-ui="actions" hidden>
-            <button class="primary" data-ui="save" type="button">दर्ज करो</button>
-            <button data-ui="change" type="button">बदलें</button>
-            <button data-ui="cancel" type="button">रद्द करो</button>
+          <div class="capture-body">
+            <p class="lead">माइक दबाएँ और भोजन चखने के बाद अपनी टिप्पणी स्पष्ट बोलें।</p>
+
+            <div class="mic-row">
+              <button class="talk" data-ui="talk" type="button">
+                <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="2" width="6" height="13" rx="3"/>
+                  <path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-4 0h8"/>
+                </svg>
+                <span data-ui="talkLabel">बोलना शुरू करें</span>
+              </button>
+              <span class="status-chip" data-ui="status" role="status">माइक तैयार है</span>
+            </div>
+
+            <div class="draft" data-ui="draftBox" hidden>
+              <small>मसौदा · अभी दर्ज नहीं हुआ</small>
+              <p data-ui="draft"></p>
+            </div>
+
+            <div class="actions" data-ui="actions" hidden>
+              <button class="primary" data-ui="save" type="button">दर्ज करो</button>
+              <button data-ui="change" type="button">बदलें</button>
+              <button data-ui="cancel" type="button">रद्द करो</button>
+            </div>
+
+            <div class="tip-strip">
+              <span class="tip-icon" aria-hidden="true">✦</span>
+              <span><strong>बोलने के निर्देश:</strong> सुनने के बाद “दर्ज करो”, “बदलें” या “रद्द करो” कहें।</span>
+            </div>
           </div>
         </section>
 
         <section class="register" aria-labelledby="latest-title">
-          <div class="section-label"><i></i> विद्यालय की प्रति</div>
-          <h2 id="latest-title">आज की प्रविष्टियाँ</h2>
-          <div class="rule"></div>
+          <div class="register-head">
+            <div>
+              <span class="pill-tag soft">विद्यालय की प्रति</span>
+              <h2 id="latest-title">आज की प्रविष्टियाँ</h2>
+            </div>
+            <span class="open-badge"><i></i> सक्रिय</span>
+          </div>
+
+          <div class="meter" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span><span></span>
+          </div>
+
           <div data-ui="entries" class="entries"></div>
-          <button class="read" data-ui="read" type="button">▷ &nbsp; आखिरी टिप्पणी सुनें</button>
+
+          <div class="register-foot">
+            <button class="read" data-ui="read" type="button">▷ &nbsp; आखिरी टिप्पणी सुनें</button>
+          </div>
         </section>
       </div>
 
       <details class="help">
         <summary>बोलकर क्या कह सकते हैं?</summary>
-        <p>टिप्पणी सुनने के बाद “दर्ज करो”, “बदलें” या “रद्द करो” कहें। पिछली प्रविष्टि के लिए “आज की टिप्पणी सुनाओ” कहें।</p>
+        <p>टिप्पणी सुनने के बाद “दर्ज करो”, “बदलें” या “रद्द करो” कहें। पिछली प्रविष्टि सुनने के लिए “आज की टिप्पणी सुनाओ” कहें।</p>
       </details>
     </main>
 
     <footer>
       <span>भोजन बोल</span>
-      <span>विद्यालय भोजन रजिस्टर</span>
+      <span>विद्यालय भोजन स्वाद रजिस्टर</span>
     </footer>
   </div>
   <script type="module" src="/main.js"></script>
