@@ -32,10 +32,8 @@ IST = timezone(timedelta(hours=5, minutes=30))
 
 STT_MODEL = os.getenv("BHOJAN_STT_MODEL", "small")
 STT_THREADS = min(4, os.cpu_count() or 4)
-TTS_VOICE_HI = os.getenv("BHOJAN_TTS_VOICE_HI", "hf_alpha")
-TTS_VOICE_EN = os.getenv("BHOJAN_TTS_VOICE_EN", "af_heart")
-EDGE_VOICE_HI = os.getenv("BHOJAN_EDGE_VOICE_HI", "hi-IN-SwaraNeural")
-EDGE_VOICE_EN = os.getenv("BHOJAN_EDGE_VOICE_EN", "en-IN-NeerjaNeural")
+TTS_VOICE = os.getenv("BHOJAN_TTS_VOICE", "hf_alpha")
+EDGE_VOICE = os.getenv("BHOJAN_EDGE_VOICE", "hi-IN-SwaraNeural")
 
 KOKORO_MODEL_URL = (
     "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/kokoro-v1.0.onnx"
@@ -172,20 +170,27 @@ def _transcribe_file(audio_path: str, lang_hint: str = "auto") -> tuple[str, str
 
 
 def _synthesize_kokoro(phrase: str, lang_hint: str = "auto") -> bytes:
-    """Synthesize Hindi or English speech locally using open-source Kokoro-82M ONNX."""
+    """Synthesize Hindi or English speech locally using one consistent Kokoro-82M voice."""
     kokoro, tokenizer = _get_kokoro()
-    is_hindi = lang_hint == "hi" or bool(DEVANAGARI_RE.search(phrase))
-    if is_hindi:
-        phonemes = tokenizer.phonemize(phrase, lang="hi")
-        voice = TTS_VOICE_HI
-    else:
-        phonemes = tokenizer.phonemize(phrase, lang="en-us")
-        voice = TTS_VOICE_EN
-    samples, sample_rate = kokoro.create(
-        phonemes, voice=voice, speed=1.0, is_phonemes=True
-    )
+    parts = [p.strip() for p in re.split(r"([\u0900-\u097F][\u0900-\u097F\s।,?!-]*)", phrase) if p.strip()]
+    if not parts:
+        parts = [phrase]
+    audio_chunks = []
+    sample_rate = 24000
+    for part in parts:
+        seg_lang = "hi" if (DEVANAGARI_RE.search(part) or (lang_hint == "hi" and not re.search(r"[A-Za-z]", part))) else "en-us"
+        phonemes = tokenizer.phonemize(part, lang=seg_lang)
+        if not phonemes.strip():
+            continue
+        samples, sample_rate = kokoro.create(
+            phonemes, voice=TTS_VOICE, speed=1.0, is_phonemes=True
+        )
+        audio_chunks.append(samples)
+    if not audio_chunks:
+        raise RuntimeError("Empty audio generated")
+    combined = np.concatenate(audio_chunks) if len(audio_chunks) > 1 else audio_chunks[0]
     wav_buf = io.BytesIO()
-    sf.write(wav_buf, samples, sample_rate, format="WAV")
+    sf.write(wav_buf, combined, sample_rate, format="WAV")
     return wav_buf.getvalue()
 
 
@@ -224,7 +229,7 @@ class TtsRequest(BaseModel):
 def voice_info():
     return {
         "stt_model": f"faster-whisper ({STT_MODEL})",
-        "tts_model": f"Kokoro-82M ({TTS_VOICE_HI} / {TTS_VOICE_EN})",
+        "tts_model": f"Kokoro-82M ({TTS_VOICE})",
         "stt_loaded": _stt_model is not None,
         "tts_loaded": _kokoro_bundle is not None,
     }
@@ -272,14 +277,9 @@ async def text_to_speech(payload: TtsRequest):
             headers={"Cache-Control": "no-store"},
         )
     except Exception:
-        voice = (
-            EDGE_VOICE_HI
-            if (payload.lang == "hi" or DEVANAGARI_RE.search(phrase))
-            else EDGE_VOICE_EN
-        )
         buffer = io.BytesIO()
         try:
-            communicate = edge_tts.Communicate(phrase, voice)
+            communicate = edge_tts.Communicate(phrase, EDGE_VOICE)
             async for chunk in communicate.stream():
                 if chunk.get("type") == "audio":
                     buffer.write(chunk["data"])
