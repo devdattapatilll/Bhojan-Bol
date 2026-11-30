@@ -1,0 +1,24 @@
+# Bhojan Bol · भोजन बोल
+
+A Hindi voice-first school meal tasting register for one demo school. A teacher dictates an observation, hears the draft, corrects or cancels it, and explicitly confirms before it enters the register. The most recent confirmed observation for the current day in India can be recalled by voice.
+
+## Run
+
+Install Docker with Compose, clone this repository, and run `docker compose up` from its root. The initial build needs internet to fetch Python and packages. Open http://localhost:3000 in desktop Chrome. Grant microphone access and use headphones if the laptop microphone picks up speaker output. No account, paid API, environment file or secret is needed. Port 3000 must be available. Run `docker compose down` to stop. A named volume retains entries across restarts. Removing the volume deletes the register.
+
+## Try a live observation
+
+1. Tap **बोलना शुरू करें**. Say **आज खिचड़ी चखी। चावल ठीक से नहीं पका था।**
+2. Listen to the full recognized draft. After the prompt, say **बदलें**. Wait for the prompt, then speak the complete replacement observation.
+3. After readback say **दर्ज करो**. Check the saved text. Repeat the flow with **रद्द करो** and check that no additional entry appears.
+4. Refresh. Tap the microphone and say **आज की टिप्पणी सुनाओ**. Hear the latest saved record. Restart the container and check it again.
+
+The demo depends on the browser's Hindi speech recognition and an installed or available Hindi synthesis voice. Accuracy and microphone permissions vary. Chrome may transmit audio to its recognition provider and require internet. If the microphone is blocked, allow access for localhost and retry. If no Hindi voice appears, enable Hindi speech on the device and reload. Use HTTPS for a remotely hosted microphone demo. The app never stores audio. It does store confirmed statements locally; use fictitious, non-identifying observations. No clinical or food safety determination is made.
+
+## Implementation
+
+Vanilla JavaScript manages draft, correction, confirmation and retrieval states. The speech recognizer stops before readback. FastAPI validates confirmed observations. SQLite uses a client-generated entry ID for duplicate-safe retries. The server timestamps entries and calculates today's boundaries in India. The MagicPath preview uses browser-local demo storage; Docker uses SQLite.
+
+## Evaluation
+
+See docs/DEMO.md for the recording outline. The demo should use real speech and show a correction, a confirmed save, and retrieval after reload. No integration with a government register is implied. Evaluate with a teacher before claiming any time savings.
