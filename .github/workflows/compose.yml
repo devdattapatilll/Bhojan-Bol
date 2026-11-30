@@ -14,7 +14,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://localhost:3000/ > /tmp/home.html
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors http://localhost:3000/ > /tmp/home.html
           grep -q 'स्वाद रजिस्टर' /tmp/home.html
           base=http://localhost:3000/api
           note='{"id":"14204675-4e25-49ef-a912-e6c52020a88a","text":"चावल ठीक से नहीं पका था।"}'
@@ -23,7 +23,7 @@ jobs:
           done
           docker compose down
           docker compose up -d
-          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused "$base/today" > /tmp/today.json
+          curl -fsS --retry 15 --retry-delay 2 --retry-all-errors "$base/today" > /tmp/today.json
           python - <<'PY'
           import json
           entries = json.load(open('/tmp/today.json'))
