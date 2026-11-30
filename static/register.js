@@ -1,7 +1,83 @@
-const SILENCE_MS = 1600;
+const SILENCE_MS = 1550;
 const NO_SPEECH_MS = 6500;
 const MAX_RECORD_MS = 25000;
 const VOICE_THRESHOLD = 0.018;
+const LANG_KEY = 'bhojan_bol_lang';
+
+const STRINGS = {
+  en: {
+    eyebrow: 'VOICE REGISTER',
+    tagline: 'Hindi & English Voice Register.',
+    heading: 'Voice Entry',
+    sub: 'Tap and speak naturally in Hindi or English.',
+    start: 'Start Speaking',
+    stop: 'Stop',
+    readLatest: 'Read Latest',
+    ready: 'Ready',
+    listening: 'Listening…',
+    confirmListening: 'Say save, edit, or cancel…',
+    processing: 'Understanding…',
+    speaking: 'Speaking…',
+    save: 'Save',
+    edit: 'Edit',
+    cancel: 'Cancel',
+    deleteAria: 'Delete entry',
+    noSpeech: 'No speech detected. Try again.',
+    micBlocked: 'Allow microphone access and try again.',
+    micMissing: 'Voice recording is unavailable in this browser.',
+    networkErr: 'Connection issue while recognizing speech.',
+    sttErr: 'Could not transcribe audio. Try again.',
+    ttsMissing: 'Hindi/English voice is unavailable in this browser.',
+    savedPrompt: 'Saved.',
+    cancelledPrompt: 'Cancelled.',
+    replacePrompt: 'Speak the updated entry.',
+    emptyLatest: 'No entries recorded today.',
+    latestPrefix: 'Latest entry. ',
+    confirmPrompt: text => `${text}. Say save, edit, or cancel.`,
+    deletedPrompt: text => `Deleted ${text}.`,
+    deleteNotFound: 'No matching entry found to delete.',
+    finishDraftFirst: 'Please save or cancel the current draft first.',
+    saveFailed: 'Could not save. Try again.',
+    loadFailed: 'Could not load entries.',
+    tooLong: 'Please keep the entry concise.'
+  },
+  hi: {
+    eyebrow: 'स्वर रजिस्टर',
+    tagline: 'हिंदी और अंग्रेज़ी स्वर रजिस्टर।',
+    heading: 'बोलकर दर्ज करें',
+    sub: 'माइक दबाएँ और हिंदी या अंग्रेज़ी में बोलें।',
+    start: 'बोलना शुरू करें',
+    stop: 'रोकें',
+    readLatest: 'आखिरी सुनें',
+    ready: 'तैयार है',
+    listening: 'सुन रहे हैं…',
+    confirmListening: 'दर्ज करें, बदलें या रद्द करें बोलें…',
+    processing: 'समझ रहे हैं…',
+    speaking: 'सुनिए…',
+    save: 'दर्ज करें',
+    edit: 'बदलें',
+    cancel: 'रद्द करें',
+    deleteAria: 'प्रविष्टि हटाएँ',
+    noSpeech: 'कोई शब्द नहीं मिला। फिर बोलें।',
+    micBlocked: 'माइक की अनुमति दें और फिर बोलें।',
+    micMissing: 'इस ब्राउज़र में आवाज़ रिकॉर्डिंग उपलब्ध नहीं है।',
+    networkErr: 'आवाज़ पहचानने में नेटवर्क समस्या आई।',
+    sttErr: 'आवाज़ पहचान नहीं हो सकी। फिर बोलें।',
+    ttsMissing: 'इस ब्राउज़र में हिंदी/अंग्रेज़ी आवाज़ उपलब्ध नहीं है।',
+    savedPrompt: 'दर्ज हो गया।',
+    cancelledPrompt: 'रद्द किया गया।',
+    replacePrompt: 'नया वाक्य बोलें।',
+    emptyLatest: 'आज कोई प्रविष्टि दर्ज नहीं है।',
+    latestPrefix: 'आखिरी प्रविष्टि। ',
+    confirmPrompt: text => `${text}। दर्ज करें, बदलें या रद्द करें कहें।`,
+    deletedPrompt: text => `हटाया गया: ${text}`,
+    deleteNotFound: 'हटाने के लिए ऐसी कोई प्रविष्टि नहीं मिली।',
+    finishDraftFirst: 'पहले मौजूदा मसौदा दर्ज या रद्द करें।',
+    saveFailed: 'दर्ज नहीं हो पाया। फिर कोशिश करें।',
+    loadFailed: 'प्रविष्टियाँ लोड नहीं हो सकीं।',
+    tooLong: 'कृपया थोड़ा छोटा वाक्य बोलें।'
+  }
+};
 
 function pickAudioMime() {
   if (typeof MediaRecorder === 'undefined') return '';
@@ -20,15 +96,116 @@ function extFromMime(mime) {
   return '.webm';
 }
 
+function normalizePhrase(raw) {
+  return raw
+    .trim()
+    .toLowerCase()
+    .replace(/[।.!?,;:"'“”‘’—-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function hasDevanagari(text) {
+  return /[\u0900-\u097F]/.test(text);
+}
+
+/**
+ * Classify natural-language Hindi/English/Hinglish utterances across active,
+ * passive, SVO, and colloquial phrasings without blocking normal entries.
+ */
+function parseIntent(rawText, mode) {
+  const cleaned = rawText.trim();
+  const norm = normalizePhrase(cleaned);
+  const wordCount = norm ? norm.split(' ').length : 0;
+
+  if (mode === 'confirm') {
+    if (/^(cancel|discard|drop|abort|never\s*mind|nevermind|clear|no|nope|nahi|nahin|mat|radd|रद्द|कैंसल|छोड़ो|नहीं|मत)(\s+(it|this|that|karo|kar|do|करो|कर|दो))?$/i.test(norm)
+      || (wordCount <= 4 && /\b(cancel|discard|never\s*mind|radd|रद्द|कैंसल|छोड़ो|मत\s*लिखो)\b/i.test(norm))) {
+      return {type: 'cancel'};
+    }
+    if (/^(change|edit|replace|modify|update|redo|correct|fix|badlo|badlen|badal|बदल|बदलें|बदलो|सुधार|सुधारो|दोबारा|फिर\s*से)(\s+(it|this|that|karo|kar|do|करो|कर|दो))?$/i.test(norm)
+      || (wordCount <= 5 && /\b(change|edit|replace|redo|badlo|badlen|बदलें|बदलो|सुधारो|फिर से)\b/i.test(norm))) {
+      return {type: 'edit'};
+    }
+    if (/^(save|confirm|register|yes|yeah|yep|ok|okay|done|keep|add|log|enter|submit|darj|haan|han|theek|thik|pakka|दर्ज|सेव|हाँ|हां|ठीक|पक्का|लिख\s*लो|डाल\s*दो)(\s+(it|this|that|entry|karo|kar|do|hai|किया|करो|कर|दो|है))?$/i.test(norm)
+      || (wordCount <= 5 && /\b(confirm|save\s*it|yes\s*save|darj\s*karo|दर्ज\s*करो|दर्ज\s*करें|सेव\s*करो)\b/i.test(norm))) {
+      return {type: 'confirm'};
+    }
+  }
+
+  if (mode === 'observe') {
+    // Explicit read-latest queries
+    if (/^(read|play|speak|tell|show|sunao|padho|सुनाओ|पढ़ो)\b.*\b(last|latest|recent|tippani|entry|note|आखिरी|अंतिम|पिछली|टिप्पणी)\b/i.test(norm)
+      || /^(aaj ki tippani sunao|aakhri sunao|latest entry|read latest|read last|आज की टिप्पणी सुनाओ|आखिरी प्रविष्टि सुनाओ|आखिरी सुनाओ)$/i.test(norm)) {
+      return {type: 'read_latest'};
+    }
+
+    // Explicit delete commands against saved entries (never matches ledger statements like "Ramesh ko mujhe 500 dene hain")
+    const deleteMatch = cleaned.match(/^(?:please\s+)?(?:delete|remove|erase|undo|डिलीट(?:\s+करो|\s+करें)?|मिटा(?:ओ|एं| दो)?|हटा(?:ओ|एं| दो)?)\s+(.+)$/i);
+    if (deleteMatch) {
+      return {type: 'delete_entry', target: deleteMatch[1].trim()};
+    }
+    if (/^(?:delete|remove|erase|undo|डिलीट|मिटाओ|हटाओ)(?:\s+(?:last|latest|entry|note|that|it|karo|आखिरी|अंतिम|प्रविष्टि))?$/i.test(norm)) {
+      return {type: 'delete_entry', target: 'last'};
+    }
+    if (/\b(delete|remove|erase)\s+(the\s+)?(last|latest|previous|recent)\s+(entry|note|record|one)\b/i.test(norm)
+      || /(आखिरी|पिछली)\s+(प्रविष्टि|एंट्री|टिप्पणी)\s+(हटाओ|मिटाओ|डिलीट)/i.test(norm)) {
+      return {type: 'delete_entry', target: 'last'};
+    }
+
+    // Direct save/register with payload in one sentence (e.g. "save Ramesh gave me 500")
+    const directSave = cleaned.match(/^(?:please\s+)?(?:save|confirm|register|log|add|record|note|दर्ज(?:\s+करो|\s+करें)?|सेव(?:\s+करो|\s+करें)?|लिखो(?:\s+कि)?)\s+(?:that\s+|this\s+|entry\s+|कि\s+)?(.+)$/i);
+    if (directSave && directSave[1].trim().length >= 3) {
+      const body = directSave[1].trim();
+      const autoSave = /^(save|confirm|दर्ज|सेव)/i.test(cleaned);
+      return {type: 'entry', text: body, autoSave};
+    }
+  }
+
+  return {type: 'entry', text: cleaned, autoSave: false};
+}
+
+function findMatchingEntry(entries, target) {
+  if (!entries.length) return null;
+  const normTarget = normalizePhrase(target);
+  if (!normTarget || /\b(last|latest|recent|previous|newest|one|entry|note|record|आखिरी|अंतिम|पिछली|प्रविष्टि|एंट्री)\b/i.test(normTarget)) {
+    const stripped = normTarget
+      .replace(/\b(the|last|latest|recent|previous|entry|note|record|about|for|from|karo|wali|wala|को|की|का|वाली|वाला|प्रविष्टि|एंट्री|आखिरी|अंतिम)\b/gi, ' ')
+      .trim();
+    if (!stripped) return entries[0];
+  }
+  const tokens = normTarget
+    .split(' ')
+    .filter(w => w.length >= 2 && !['the', 'entry', 'note', 'about', 'for', 'with', 'last', 'wali', 'karo', 'की', 'को', 'का', 'वाली'].includes(w));
+  if (!tokens.length) return entries[0];
+
+  let best = null;
+  let bestScore = 0;
+  for (const entry of entries) {
+    const haystack = normalizePhrase(entry.text);
+    let score = 0;
+    for (const token of tokens) {
+      if (haystack.includes(token)) score++;
+    }
+    if (score > bestScore) {
+      bestScore = score;
+      best = entry;
+    }
+  }
+  return bestScore > 0 ? best : null;
+}
+
 export function mountRegister(root, db) {
   const ui = Object.fromEntries([...root.querySelectorAll('[data-ui]')].map(node => [node.dataset.ui, node]));
+  const i18nNodes = [...root.querySelectorAll('[data-i18n]')];
+  const langButtons = [...root.querySelectorAll('[data-lang]')];
   const recognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition;
   const canRecord = Boolean(navigator.mediaDevices?.getUserMedia && typeof MediaRecorder !== 'undefined' && db.stt);
   const speech = window.speechSynthesis;
   const timeZone = 'Asia/Kolkata';
-  const dateText = new Intl.DateTimeFormat('hi-IN', {timeZone, dateStyle: 'full'});
-  const timeText = new Intl.DateTimeFormat('hi-IN', {timeZone, timeStyle: 'short'});
 
+  let lang = localStorage.getItem(LANG_KEY) === 'hi' ? 'hi' : 'en';
+  let latestEntries = [];
   let pending = null;
   let mode = 'observe';
   let activeStop = null;
@@ -39,13 +216,48 @@ export function mountRegister(root, db) {
   let busy = false;
   let disposed = false;
   let refreshId = 0;
+  let isListening = false;
 
+  const t = () => STRINGS[lang];
   const sayStatus = message => { if (!disposed) ui.status.textContent = message; };
   let voices = speech?.getVoices() || [];
   const loadVoices = () => { voices = speech?.getVoices() || []; };
   speech?.addEventListener('voiceschanged', loadVoices);
 
+  function formatDateLine() {
+    const locale = lang === 'hi' ? 'hi-IN' : 'en-IN';
+    ui.date.textContent = new Intl.DateTimeFormat(locale, {timeZone, dateStyle: 'full'}).format(new Date());
+  }
+
+  function formatEntryTime(iso) {
+    const locale = lang === 'hi' ? 'hi-IN' : 'en-IN';
+    return new Intl.DateTimeFormat(locale, {timeZone, timeStyle: 'short'}).format(new Date(iso));
+  }
+
+  function applyLanguage(nextLang) {
+    lang = nextLang === 'hi' ? 'hi' : 'en';
+    localStorage.setItem(LANG_KEY, lang);
+    document.documentElement.lang = lang;
+    const dict = t();
+    for (const node of i18nNodes) {
+      const key = node.dataset.i18n;
+      if (dict[key]) node.textContent = dict[key];
+    }
+    ui.talkLabel.textContent = isListening ? dict.stop : dict.start;
+    if (ui.readLabel) ui.readLabel.textContent = dict.readLatest;
+    ui.save.textContent = dict.save;
+    ui.change.textContent = dict.edit;
+    ui.cancel.textContent = dict.cancel;
+    for (const btn of langButtons) {
+      btn.classList.toggle('is-active', btn.dataset.lang === lang);
+    }
+    formatDateLine();
+    renderEntries(latestEntries);
+    if (!isListening && !busy) sayStatus(dict.ready);
+  }
+
   function setCaptureState(state) {
+    isListening = state === 'listening';
     if (!ui.capture) return;
     ui.capture.classList.toggle('is-listening', state === 'listening');
     ui.capture.classList.toggle('is-speaking', state === 'speaking');
@@ -57,6 +269,31 @@ export function mountRegister(root, db) {
     ui.actions.hidden = !pending || busy;
     ui.talk.disabled = busy || (!canRecord && !recognitionClass);
     ui.read.disabled = busy;
+  }
+
+  function renderEntries(entries) {
+    ui.entries.replaceChildren();
+    for (const entry of entries) {
+      const row = document.createElement('article');
+      const body = document.createElement('div');
+      body.className = 'entry-body';
+      const timeEl = document.createElement('time');
+      timeEl.dateTime = entry.created;
+      timeEl.textContent = formatEntryTime(entry.created);
+      const note = document.createElement('p');
+      note.textContent = entry.text;
+      body.append(timeEl, note);
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'del-btn';
+      del.textContent = '×';
+      del.setAttribute('aria-label', t().deleteAria);
+      del.onclick = () => removeEntry(entry.id);
+
+      row.append(body, del);
+      ui.entries.append(row);
+    }
   }
 
   function releasePlayer() {
@@ -85,57 +322,46 @@ export function mountRegister(root, db) {
     releasePlayer();
     speech?.cancel();
     setCaptureState('');
-    ui.talkLabel.textContent = 'बोलना शुरू करें';
+    ui.talkLabel.textContent = t().start;
   }
 
   async function refresh() {
     const request = ++refreshId;
     const entries = await db.today();
     if (disposed || request !== refreshId) return entries;
-    ui.date.textContent = dateText.format(new Date());
-    ui.entries.replaceChildren();
-    if (!entries.length) {
-      const p = document.createElement('p');
-      p.className = 'empty';
-      p.textContent = 'आज की पहली टिप्पणी यहाँ दिखाई देगी।';
-      ui.entries.append(p);
-    }
-    for (const entry of entries) {
-      const row = document.createElement('article');
-      const t = document.createElement('time');
-      t.dateTime = entry.created;
-      t.textContent = timeText.format(new Date(entry.created));
-      const note = document.createElement('p');
-      note.textContent = entry.text;
-      row.append(t, note);
-      ui.entries.append(row);
-    }
+    latestEntries = entries;
+    formatDateLine();
+    renderEntries(entries);
     return entries;
   }
 
   function speakWithBrowser(message, stamp, next) {
     loadVoices();
-    const voice = voices.find(v => /^hi([-_]|$)/i.test(v.lang));
-    if (!speech || !voice) {
+    const wantHindi = hasDevanagari(message) || lang === 'hi';
+    const voice = wantHindi
+      ? voices.find(v => /^hi([-_]|$)/i.test(v.lang))
+      : voices.find(v => /^en([-_]|$)/i.test(v.lang));
+    if (!speech || (!voice && !voices.length)) {
       setCaptureState('');
-      sayStatus('हिंदी आवाज़ उपलब्ध नहीं है। इंटरनेट या डिवाइस हिंदी आवाज़ जाँचें।');
+      sayStatus(t().ttsMissing);
+      if (next) next();
       return;
     }
     const utterance = new SpeechSynthesisUtterance(message);
-    utterance.lang = 'hi-IN';
-    utterance.voice = voice;
+    utterance.lang = wantHindi ? 'hi-IN' : 'en-IN';
+    if (voice) utterance.voice = voice;
     setCaptureState('speaking');
-    sayStatus('सुनिए…');
+    sayStatus(t().speaking);
     utterance.onend = () => {
       if (stamp !== generation || disposed) return;
       setCaptureState('');
-      sayStatus('माइक तैयार है');
+      sayStatus(t().ready);
       if (next) next();
     };
     utterance.onerror = () => {
       if (stamp !== generation) return;
       setCaptureState('');
-      sayStatus('आवाज़ सुनाने में समस्या। फिर कोशिश करें।');
+      sayStatus(t().ready);
     };
     speech.speak(utterance);
   }
@@ -143,6 +369,7 @@ export function mountRegister(root, db) {
   async function speak(message, next) {
     stopAudio();
     const stamp = generation;
+    const phraseLang = hasDevanagari(message) ? 'hi' : lang;
     if (!db.tts) {
       speakWithBrowser(message, stamp, next);
       return;
@@ -151,10 +378,10 @@ export function mountRegister(root, db) {
     const controller = new AbortController();
     audioAbort = controller;
     setCaptureState('speaking');
-    sayStatus('सुनिए…');
+    sayStatus(t().speaking);
 
     try {
-      const blob = await db.tts(message, controller.signal);
+      const blob = await db.tts(message, phraseLang, controller.signal);
       if (stamp !== generation || disposed) return;
       audioAbort = null;
       const url = URL.createObjectURL(blob);
@@ -165,7 +392,7 @@ export function mountRegister(root, db) {
         if (stamp !== generation || disposed) return;
         releasePlayer();
         setCaptureState('');
-        sayStatus('माइक तैयार है');
+        sayStatus(t().ready);
         if (next) next();
       };
       player.onerror = () => {
@@ -183,7 +410,7 @@ export function mountRegister(root, db) {
 
   async function retrieve() {
     if (busy || pending) {
-      sayStatus('पहले मसौदा दर्ज या रद्द करें।');
+      sayStatus(t().finishDraftFirst);
       return;
     }
     stopAudio();
@@ -191,14 +418,37 @@ export function mountRegister(root, db) {
     try {
       const entries = await refresh();
       if (stamp !== generation || disposed) return;
-      speak(entries.length ? 'आज की आखिरी टिप्पणी। ' + entries[0].text : 'आज कोई टिप्पणी दर्ज नहीं है।');
+      speak(entries.length ? t().latestPrefix + entries[0].text : t().emptyLatest);
     } catch {
-      sayStatus('रजिस्टर खुल नहीं पाया। फिर कोशिश करें।');
+      sayStatus(t().loadFailed);
+    }
+  }
+
+  async function removeEntry(id, announce = false) {
+    if (busy || !db.remove) return;
+    const target = latestEntries.find(item => item.id === id);
+    stopAudio();
+    busy = true;
+    render();
+    try {
+      await db.remove(id);
+      await refresh();
+      busy = false;
+      render();
+      if (announce && target && !disposed) {
+        speak(t().deletedPrompt(target.text));
+      } else {
+        sayStatus(t().ready);
+      }
+    } catch {
+      busy = false;
+      render();
+      sayStatus(t().loadFailed);
     }
   }
 
   async function confirm() {
-    if (!pending || busy || mode !== 'confirm') return;
+    if (!pending || busy) return;
     stopAudio();
     busy = true;
     render();
@@ -207,7 +457,7 @@ export function mountRegister(root, db) {
     } catch {
       busy = false;
       render();
-      sayStatus('दर्ज होने की पुष्टि नहीं मिली। उसी मसौदे को दोबारा दर्ज करें।');
+      sayStatus(t().saveFailed);
       return;
     }
     pending = null;
@@ -217,9 +467,9 @@ export function mountRegister(root, db) {
     render();
     try {
       await refresh();
-      if (!disposed) speak('टिप्पणी दर्ज हो गई।');
+      if (!disposed) speak(t().savedPrompt);
     } catch {
-      sayStatus('टिप्पणी दर्ज हुई। सूची देखने के लिए पृष्ठ फिर खोलें।');
+      sayStatus(t().loadFailed);
     }
   }
 
@@ -228,33 +478,44 @@ export function mountRegister(root, db) {
     pending = null;
     mode = 'observe';
     render();
-    speak('मसौदा रद्द हुआ।');
+    speak(t().cancelledPrompt);
   }
 
   function replace() {
     if (!pending || busy) return;
     mode = 'replace';
-    speak('पूरी नई टिप्पणी बोलें।', listen);
+    speak(t().replacePrompt, listen);
   }
 
   function handleWords(words) {
-    const command = words.trim().replace(/[।.!?,—-]+/g, '').replace(/\s+/g, ' ');
-    if (pending && command === 'रद्द करो') return cancel();
-    if (mode === 'confirm') {
-      if (command === 'दर्ज करो') return confirm();
-      if (['बदलें', 'बदले', 'बदलो'].includes(command)) return replace();
-      speak('मसौदा अभी दर्ज नहीं हुआ। दर्ज करो, बदलें या रद्द करो कहें।', listen);
+    const cleaned = words.trim();
+    if (!cleaned || cleaned.length > 2000) {
+      sayStatus(t().tooLong);
       return;
     }
-    if (!pending && command === 'आज की टिप्पणी सुनाओ') return retrieve();
-    if (!words.trim() || words.length > 2000) {
-      sayStatus('कृपया छोटी और स्पष्ट टिप्पणी बोलें।');
-      return;
+
+    const intent = parseIntent(cleaned, mode);
+    if (intent.type === 'cancel') return cancel();
+    if (intent.type === 'confirm') return confirm();
+    if (intent.type === 'edit') return replace();
+    if (intent.type === 'read_latest') return retrieve();
+
+    if (intent.type === 'delete_entry') {
+      const match = findMatchingEntry(latestEntries, intent.target);
+      if (!match) {
+        speak(t().deleteNotFound);
+        return;
+      }
+      return removeEntry(match.id, true);
     }
-    pending = {id: pending?.id || crypto.randomUUID(), text: words.trim()};
+
+    pending = {id: pending?.id || crypto.randomUUID(), text: intent.text};
+    if (intent.autoSave) {
+      return confirm();
+    }
     mode = 'confirm';
     render();
-    speak(pending.text + '। दर्ज करो, बदलें या रद्द करो कहें।', listen);
+    speak(t().confirmPrompt(pending.text), listen);
   }
 
   function listenWithBrowser() {
@@ -263,7 +524,7 @@ export function mountRegister(root, db) {
     const stamp = generation;
     const rec = new recognitionClass();
     activeStop = () => rec.abort();
-    rec.lang = 'hi-IN';
+    rec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
     rec.interimResults = false;
     rec.continuous = false;
     let words = '';
@@ -271,31 +532,30 @@ export function mountRegister(root, db) {
     rec.onstart = () => {
       if (stamp !== generation) return;
       setCaptureState('listening');
-      ui.talkLabel.textContent = 'सुनना रोकें';
-      sayStatus(mode === 'confirm' ? 'दर्ज करो, बदलें या रद्द करो कहें।' : 'सुन रहे हैं…');
+      ui.talkLabel.textContent = t().stop;
+      sayStatus(mode === 'confirm' ? t().confirmListening : t().listening);
     };
     rec.onresult = e => { words = e.results[e.resultIndex][0].transcript; };
     rec.onerror = e => {
       failed = true;
       if (stamp !== generation) return;
       setCaptureState('');
-      sayStatus(e.error === 'not-allowed' ? 'माइक की अनुमति दें और फिर बोलें।' :
-        e.error === 'network' ? 'आवाज़ पहचानने के लिए इंटरनेट जाँचें।' :
-        'आवाज़ नहीं मिली। माइक दबाकर फिर बोलें।');
+      sayStatus(e.error === 'not-allowed' ? t().micBlocked :
+        e.error === 'network' ? t().networkErr : t().noSpeech);
     };
     rec.onend = () => {
       if (stamp !== generation || disposed) return;
       activeStop = null;
       setCaptureState('');
-      ui.talkLabel.textContent = 'बोलना शुरू करें';
+      ui.talkLabel.textContent = t().start;
       if (!failed && words) handleWords(words);
-      else if (!failed) sayStatus('कोई शब्द नहीं मिला। फिर बोलें।');
+      else if (!failed) sayStatus(t().noSpeech);
     };
     try { rec.start(); }
     catch {
       activeStop = null;
       setCaptureState('');
-      sayStatus('माइक शुरू नहीं हुआ। अनुमति जाँचें।');
+      sayStatus(t().micBlocked);
     }
   }
 
@@ -315,11 +575,11 @@ export function mountRegister(root, db) {
     } catch (err) {
       if (stamp !== generation || disposed) return;
       if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError') {
-        sayStatus('माइक की अनुमति दें और फिर बोलें।');
+        sayStatus(t().micBlocked);
         return;
       }
       if (recognitionClass) return listenWithBrowser();
-      sayStatus('माइक शुरू नहीं हुआ। अनुमति जाँचें।');
+      sayStatus(t().micBlocked);
       return;
     }
 
@@ -356,11 +616,11 @@ export function mountRegister(root, db) {
       if (aborted || stamp !== generation || disposed) return;
       activeStop = null;
       setCaptureState('');
-      ui.talkLabel.textContent = 'बोलना शुरू करें';
+      ui.talkLabel.textContent = t().start;
 
       const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
       if (!blob.size || (!heardSpeech && blob.size < 1500)) {
-        sayStatus('कोई शब्द नहीं मिला। फिर बोलें।');
+        sayStatus(t().noSpeech);
         return;
       }
 
@@ -369,20 +629,20 @@ export function mountRegister(root, db) {
         sttAbort.abort();
         if (!cancelRun) {
           activeStop = null;
-          sayStatus('माइक तैयार है');
+          sayStatus(t().ready);
         }
       };
-      sayStatus('आवाज़ समझी जा रही है…');
+      sayStatus(t().processing);
       try {
-        const result = await db.stt(blob, ext, sttAbort.signal);
+        const result = await db.stt(blob, ext, 'auto', sttAbort.signal);
         if (stamp !== generation || disposed) return;
         activeStop = null;
         if (result?.text?.trim()) handleWords(result.text);
-        else sayStatus('कोई शब्द नहीं मिला। फिर बोलें।');
+        else sayStatus(t().noSpeech);
       } catch (err) {
         if (err?.name === 'AbortError' || stamp !== generation || disposed) return;
         activeStop = null;
-        sayStatus('आवाज़ पहचान में समस्या आई। फिर बोलें।');
+        sayStatus(t().sttErr);
       }
     };
 
@@ -420,14 +680,14 @@ export function mountRegister(root, db) {
         };
         rafId = requestAnimationFrame(monitor);
       } catch {
-        // Silence monitoring is optional; user can still click stop or hit max timeout.
+        // Silence monitoring is optional; user can click stop or hit max timeout.
       }
     }
 
     maxTimer = setTimeout(() => finishRecording(false), MAX_RECORD_MS);
     setCaptureState('listening');
-    ui.talkLabel.textContent = 'सुनना रोकें';
-    sayStatus(mode === 'confirm' ? 'दर्ज करो, बदलें या रद्द करो कहें।' : 'सुन रहे हैं…');
+    ui.talkLabel.textContent = t().stop;
+    sayStatus(mode === 'confirm' ? t().confirmListening : t().listening);
     recorder.start(250);
   }
 
@@ -435,6 +695,10 @@ export function mountRegister(root, db) {
     if (busy || disposed) return;
     if (canRecord) listenWithBackend();
     else listenWithBrowser();
+  }
+
+  for (const btn of langButtons) {
+    btn.onclick = () => applyLanguage(btn.dataset.lang);
   }
 
   ui.talk.onclick = () => {
@@ -446,16 +710,10 @@ export function mountRegister(root, db) {
   ui.cancel.onclick = cancel;
   ui.change.onclick = replace;
 
-  if (!canRecord && !recognitionClass) {
-    sayStatus('इस ब्राउज़र में आवाज़ रिकॉर्डिंग उपलब्ध नहीं है। Chrome में खोलें।');
-  }
-  db.voiceInfo?.().then(info => {
-    if (!disposed && ui.voiceBadge && info?.stt_model && info?.tts_voice) {
-      ui.voiceBadge.textContent = `${info.tts_voice.replace('edge-tts (', '').replace(')', '')} · ${info.stt_model.replace('faster-whisper (', 'Whisper ').replace(')', '')}`;
-    }
-  }).catch(() => {});
+  applyLanguage(lang);
+  if (!canRecord && !recognitionClass) sayStatus(t().micMissing);
 
-  refresh().catch(() => sayStatus('रजिस्टर खुल नहीं पाया।'));
+  refresh().catch(() => sayStatus(t().loadFailed));
   render();
 
   return () => {
