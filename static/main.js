@@ -8,20 +8,10 @@ async function request(path, options) {
   return response;
 }
 
-function istDateKey(isoOrDate) {
-  return new Intl.DateTimeFormat('en-CA', {
-    timeZone: 'Asia/Kolkata',
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit'
-  }).format(typeof isoOrDate === 'string' ? new Date(isoOrDate) : isoOrDate);
-}
-
-function readLocalEntries() {
+function readAllLocalEntries() {
   try {
-    const todayKey = istDateKey(new Date());
     const all = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    return all.filter(item => istDateKey(item.created) === todayKey);
+    return Array.isArray(all) ? all : [];
   } catch {
     return [];
   }
@@ -37,7 +27,7 @@ function writeLocalEntries(entries) {
 
 async function detectBackend() {
   try {
-    const res = await fetch('/api/today', {cache: 'no-store'});
+    const res = await fetch('/api/recent?limit=3', {cache: 'no-store'});
     if (!res.ok) return null;
     const type = res.headers.get('content-type') || '';
     if (!type.includes('application/json')) return null;
@@ -54,7 +44,7 @@ async function detectBackend() {
 
   if (hasBackend) {
     mountRegister(root, {
-      today: async () => (await request('/api/today')).json(),
+      recent: async () => (await request('/api/recent?limit=3')).json(),
       save: async entry => (await request('/api/entries', {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
@@ -84,9 +74,9 @@ async function detectBackend() {
 
   // Static hosting mode (e.g. GitHub Pages): browser storage + Web Speech API
   mountRegister(root, {
-    today: async () => readLocalEntries(),
+    recent: async () => readAllLocalEntries().slice(0, 3),
     save: async entry => {
-      const list = readLocalEntries();
+      const list = readAllLocalEntries();
       const existing = list.find(item => item.id === entry.id);
       if (existing) return existing;
       const saved = {id: entry.id, text: entry.text.trim(), created: new Date().toISOString()};
@@ -95,7 +85,7 @@ async function detectBackend() {
       return saved;
     },
     remove: async id => {
-      const next = readLocalEntries().filter(item => item.id !== id);
+      const next = readAllLocalEntries().filter(item => item.id !== id);
       writeLocalEntries(next);
       return {deleted: id};
     }

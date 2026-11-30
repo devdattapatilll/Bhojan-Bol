@@ -20,9 +20,21 @@
             </div>
           </div>
 
-          <h1 class="brand-logo notranslate" translate="no">
-            <span class="brand-main">Bhojan</span><span class="brand-accent">Bol</span>
-          </h1>
+          <div class="brand-row notranslate" translate="no">
+            <span class="brand-schematic" aria-hidden="true">
+              <svg viewBox="0 0 48 48" fill="none">
+                <rect x="3" y="3" width="42" height="42" rx="11" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.2"/>
+                <path d="M11 26h26c-1.4 7.2-6 11-13 11s-11.6-3.8-13-11Z" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+                <path d="M16 40h16" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+                <path d="M18 19c-2-2.4 2-3.4 0-6m6 6c-2-2.4 2-3.4 0-6m6 6c-2-2.4 2-3.4 0-6" stroke="#67e8f9" stroke-width="1.7" stroke-linecap="round"/>
+                <path d="M36.5 14.5a6.5 6.5 0 0 1 0 7m3-9.5a10 10 0 0 1 0 12" stroke="#67e8f9" stroke-opacity="0.7" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <h1 class="brand-logo">
+              <span class="brand-main">Bhojan</span><span class="brand-accent">Bol</span>
+            </h1>
+          </div>
+
           <p class="tagline" data-i18n="tagline">Hindi &amp; English Voice Register.</p>
           <time class="date-line" data-ui="date"></time>
         </div>
@@ -59,7 +71,12 @@
             </div>
           </div>
 
-          <div class="entries" data-ui="entries" aria-live="polite"></div>
+          <div class="history-wrap">
+            <div class="history-head">
+              <span data-i18n="historyTitle">Recent History</span>
+            </div>
+            <div class="entries" data-ui="entries" aria-live="polite"></div>
+          </div>
         </div>
       </section>
     </main>

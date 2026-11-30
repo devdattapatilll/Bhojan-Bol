@@ -1,6 +1,6 @@
-const SILENCE_MS = 1550;
-const NO_SPEECH_MS = 6500;
-const MAX_RECORD_MS = 25000;
+const SILENCE_MS = 850;
+const NO_SPEECH_MS = 6000;
+const MAX_RECORD_MS = 45000;
 const VOICE_THRESHOLD = 0.018;
 const LANG_KEY = 'bhojan_bol_lang';
 
@@ -10,13 +10,15 @@ const STRINGS = {
     tagline: 'Hindi & English Voice Register.',
     heading: 'Voice Entry',
     sub: 'Tap and speak naturally in Hindi or English.',
+    historyTitle: 'Recent History',
+    emptyHistory: 'No voice comments yet.',
     start: 'Start Speaking',
     stop: 'Stop',
     readLatest: 'Read Latest',
     ready: 'Ready',
     listening: 'Listening…',
     confirmListening: 'Say save, edit, or cancel…',
-    processing: 'Understanding…',
+    processing: 'Transcribing…',
     speaking: 'Speaking…',
     save: 'Save',
     edit: 'Edit',
@@ -31,7 +33,7 @@ const STRINGS = {
     savedPrompt: 'Saved.',
     cancelledPrompt: 'Cancelled.',
     replacePrompt: 'Speak the updated entry.',
-    emptyLatest: 'No entries recorded today.',
+    emptyLatest: 'No entries recorded yet.',
     latestPrefix: 'Latest entry. ',
     confirmPrompt: text => `${text}. Say save, edit, or cancel.`,
     deletedPrompt: text => `Deleted ${text}.`,
@@ -46,6 +48,8 @@ const STRINGS = {
     tagline: 'हिंदी और अंग्रेज़ी स्वर रजिस्टर।',
     heading: 'बोलकर दर्ज करें',
     sub: 'माइक दबाएँ और हिंदी या अंग्रेज़ी में बोलें।',
+    historyTitle: 'हाल के 3 संदेश',
+    emptyHistory: 'अभी कोई आवाज़ टिप्पणी नहीं है।',
     start: 'बोलना शुरू करें',
     stop: 'रोकें',
     readLatest: 'आखिरी सुनें',
@@ -67,7 +71,7 @@ const STRINGS = {
     savedPrompt: 'दर्ज हो गया।',
     cancelledPrompt: 'रद्द किया गया।',
     replacePrompt: 'नया वाक्य बोलें।',
-    emptyLatest: 'आज कोई प्रविष्टि दर्ज नहीं है।',
+    emptyLatest: 'अभी कोई प्रविष्टि दर्ज नहीं है।',
     latestPrefix: 'आखिरी प्रविष्टि। ',
     confirmPrompt: text => `${text}। दर्ज करें, बदलें या रद्द करें कहें।`,
     deletedPrompt: text => `हटाया गया: ${text}`,
@@ -134,13 +138,11 @@ function parseIntent(rawText, mode) {
   }
 
   if (mode === 'observe') {
-    // Explicit read-latest queries
     if (/^(read|play|speak|tell|show|sunao|padho|सुनाओ|पढ़ो)\b.*\b(last|latest|recent|tippani|entry|note|आखिरी|अंतिम|पिछली|टिप्पणी)\b/i.test(norm)
       || /^(aaj ki tippani sunao|aakhri sunao|latest entry|read latest|read last|आज की टिप्पणी सुनाओ|आखिरी प्रविष्टि सुनाओ|आखिरी सुनाओ)$/i.test(norm)) {
       return {type: 'read_latest'};
     }
 
-    // Explicit delete commands against saved entries (never matches ledger statements like "Ramesh ko mujhe 500 dene hain")
     const deleteMatch = cleaned.match(/^(?:please\s+)?(?:delete|remove|erase|undo|डिलीट(?:\s+करो|\s+करें)?|मिटा(?:ओ|एं| दो)?|हटा(?:ओ|एं| दो)?)\s+(.+)$/i);
     if (deleteMatch) {
       return {type: 'delete_entry', target: deleteMatch[1].trim()};
@@ -153,7 +155,6 @@ function parseIntent(rawText, mode) {
       return {type: 'delete_entry', target: 'last'};
     }
 
-    // Direct save/register with payload in one sentence (e.g. "save Ramesh gave me 500")
     const directSave = cleaned.match(/^(?:please\s+)?(?:save|confirm|register|log|add|record|note|दर्ज(?:\s+करो|\s+करें)?|सेव(?:\s+करो|\s+करें)?|लिखो(?:\s+कि)?)\s+(?:that\s+|this\s+|entry\s+|कि\s+)?(.+)$/i);
     if (directSave && directSave[1].trim().length >= 3) {
       const body = directSave[1].trim();
@@ -229,9 +230,15 @@ export function mountRegister(root, db) {
     ui.date.textContent = new Intl.DateTimeFormat(locale, {timeZone, dateStyle: 'full'}).format(new Date());
   }
 
-  function formatEntryTime(iso) {
+  function formatEntryTimestamp(iso) {
     const locale = lang === 'hi' ? 'hi-IN' : 'en-IN';
-    return new Intl.DateTimeFormat(locale, {timeZone, timeStyle: 'short'}).format(new Date(iso));
+    return new Intl.DateTimeFormat(locale, {
+      timeZone,
+      day: 'numeric',
+      month: 'short',
+      hour: 'numeric',
+      minute: '2-digit'
+    }).format(new Date(iso));
   }
 
   function applyLanguage(nextLang) {
@@ -273,13 +280,22 @@ export function mountRegister(root, db) {
 
   function renderEntries(entries) {
     ui.entries.replaceChildren();
-    for (const entry of entries) {
+    const topThree = entries.slice(0, 3);
+    if (!topThree.length) {
+      const empty = document.createElement('p');
+      empty.className = 'empty-history';
+      empty.textContent = t().emptyHistory;
+      ui.entries.append(empty);
+      return;
+    }
+
+    for (const entry of topThree) {
       const row = document.createElement('article');
       const body = document.createElement('div');
       body.className = 'entry-body';
       const timeEl = document.createElement('time');
       timeEl.dateTime = entry.created;
-      timeEl.textContent = formatEntryTime(entry.created);
+      timeEl.textContent = formatEntryTimestamp(entry.created);
       const note = document.createElement('p');
       note.textContent = entry.text;
       body.append(timeEl, note);
@@ -327,12 +343,12 @@ export function mountRegister(root, db) {
 
   async function refresh() {
     const request = ++refreshId;
-    const entries = await db.today();
+    const entries = await db.recent();
     if (disposed || request !== refreshId) return entries;
-    latestEntries = entries;
+    latestEntries = entries.slice(0, 3);
     formatDateLine();
-    renderEntries(entries);
-    return entries;
+    renderEntries(latestEntries);
+    return latestEntries;
   }
 
   function speakWithBrowser(message, stamp, next) {
@@ -523,31 +539,73 @@ export function mountRegister(root, db) {
     stopAudio();
     const stamp = generation;
     const rec = new recognitionClass();
-    activeStop = () => rec.abort();
-    rec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
-    rec.interimResults = false;
-    rec.continuous = false;
-    let words = '';
+    let silenceTimer = 0;
+    let finalText = '';
+    let latestInterim = '';
     let failed = false;
+    let manualCancel = false;
+
+    const finishBrowser = () => {
+      clearTimeout(silenceTimer);
+      try { rec.stop(); } catch {}
+    };
+
+    activeStop = cancelRun => {
+      clearTimeout(silenceTimer);
+      if (cancelRun) {
+        manualCancel = true;
+        try { rec.abort(); } catch {}
+      } else {
+        finishBrowser();
+      }
+    };
+
+    rec.lang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+    rec.interimResults = true;
+    rec.continuous = true;
+
     rec.onstart = () => {
       if (stamp !== generation) return;
       setCaptureState('listening');
       ui.talkLabel.textContent = t().stop;
       sayStatus(mode === 'confirm' ? t().confirmListening : t().listening);
     };
-    rec.onresult = e => { words = e.results[e.resultIndex][0].transcript; };
+    rec.onresult = e => {
+      if (stamp !== generation || manualCancel) return;
+      let builtFinal = '';
+      let builtInterim = '';
+      for (let i = 0; i < e.results.length; i++) {
+        const piece = e.results[i][0]?.transcript || '';
+        if (e.results[i].isFinal) builtFinal += piece + ' ';
+        else builtInterim += piece;
+      }
+      finalText = builtFinal.trim();
+      latestInterim = builtInterim.trim();
+      const preview = (finalText + ' ' + latestInterim).trim();
+      if (preview) sayStatus(preview);
+      clearTimeout(silenceTimer);
+      silenceTimer = setTimeout(finishBrowser, 950);
+    };
     rec.onerror = e => {
+      clearTimeout(silenceTimer);
+      if (manualCancel || stamp !== generation) return;
+      if ((e.error === 'network' || e.error === 'service-not-allowed') && canRecord) {
+        failed = true;
+        activeStop = null;
+        listenWithBackend();
+        return;
+      }
       failed = true;
-      if (stamp !== generation) return;
       setCaptureState('');
-      sayStatus(e.error === 'not-allowed' ? t().micBlocked :
-        e.error === 'network' ? t().networkErr : t().noSpeech);
+      sayStatus(e.error === 'not-allowed' ? t().micBlocked : t().noSpeech);
     };
     rec.onend = () => {
-      if (stamp !== generation || disposed) return;
+      clearTimeout(silenceTimer);
+      if (manualCancel || stamp !== generation || disposed) return;
       activeStop = null;
       setCaptureState('');
       ui.talkLabel.textContent = t().start;
+      const words = (finalText + ' ' + latestInterim).trim();
       if (!failed && words) handleWords(words);
       else if (!failed) sayStatus(t().noSpeech);
     };
@@ -555,7 +613,8 @@ export function mountRegister(root, db) {
     catch {
       activeStop = null;
       setCaptureState('');
-      sayStatus(t().micBlocked);
+      if (canRecord) listenWithBackend();
+      else sayStatus(t().micBlocked);
     }
   }
 
@@ -619,7 +678,7 @@ export function mountRegister(root, db) {
       ui.talkLabel.textContent = t().start;
 
       const blob = new Blob(chunks, {type: recorder.mimeType || 'audio/webm'});
-      if (!blob.size || (!heardSpeech && blob.size < 1500)) {
+      if (!blob.size || (!heardSpeech && blob.size < 1200)) {
         sayStatus(t().noSpeech);
         return;
       }
@@ -634,7 +693,7 @@ export function mountRegister(root, db) {
       };
       sayStatus(t().processing);
       try {
-        const result = await db.stt(blob, ext, 'auto', sttAbort.signal);
+        const result = await db.stt(blob, ext, lang, sttAbort.signal);
         if (stamp !== generation || disposed) return;
         activeStop = null;
         if (result?.text?.trim()) handleWords(result.text);
@@ -688,13 +747,13 @@ export function mountRegister(root, db) {
     setCaptureState('listening');
     ui.talkLabel.textContent = t().stop;
     sayStatus(mode === 'confirm' ? t().confirmListening : t().listening);
-    recorder.start(250);
+    recorder.start(200);
   }
 
   function listen() {
     if (busy || disposed) return;
-    if (canRecord) listenWithBackend();
-    else listenWithBrowser();
+    if (recognitionClass) listenWithBrowser();
+    else if (canRecord) listenWithBackend();
   }
 
   for (const btn of langButtons) {

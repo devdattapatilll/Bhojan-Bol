@@ -1,7 +1,7 @@
 body {
   margin: 0;
-  background: #050a0e;
-  color: #f3f7f8;
+  background: #f6faf7;
+  color: #0b291e;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -18,27 +18,27 @@ body {
   padding: clamp(16px, 4vw, 40px);
   font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
   background:
-    radial-gradient(ellipse 65% 55% at 32% 48%, rgba(22, 102, 82, 0.24) 0%, transparent 65%),
-    radial-gradient(ellipse 50% 45% at 75% 50%, rgba(16, 48, 68, 0.18) 0%, transparent 70%),
-    #050a0e;
+    radial-gradient(ellipse 65% 55% at 30% 48%, rgba(110, 231, 183, 0.24) 0%, transparent 65%),
+    radial-gradient(ellipse 55% 45% at 75% 52%, rgba(167, 243, 208, 0.22) 0%, transparent 70%),
+    linear-gradient(180deg, #ffffff 0%, #f1f9f4 100%);
 }
 
 .bb-shell .stage {
   width: 100%;
-  max-width: 960px;
+  max-width: 980px;
 }
 
 .bb-shell .card {
   display: grid;
-  grid-template-columns: 1fr 1px 1.06fr;
-  min-height: 450px;
-  border-radius: 20px;
+  grid-template-columns: 1fr 1px 1.12fr;
+  min-height: 470px;
+  border-radius: 22px;
   overflow: hidden;
-  border: 1px solid rgba(94, 214, 190, 0.22);
-  background: #081118;
+  border: 1px solid rgba(16, 138, 102, 0.18);
+  background: #ffffff;
   box-shadow:
-    0 32px 90px -24px rgba(0, 0, 0, 0.85),
-    0 0 80px -30px rgba(45, 212, 191, 0.22);
+    0 28px 80px -28px rgba(11, 58, 42, 0.16),
+    0 6px 24px -8px rgba(16, 185, 129, 0.10);
 }
 
 .bb-shell .left-pane {
@@ -47,7 +47,7 @@ body {
   justify-content: center;
   padding: clamp(32px, 5vw, 56px);
   background:
-    radial-gradient(circle at 20% 42%, rgba(30, 128, 102, 0.56) 0%, rgba(17, 74, 62, 0.30) 44%, rgba(8, 17, 24, 0.94) 86%);
+    radial-gradient(circle at 18% 42%, rgba(110, 231, 183, 0.52) 0%, rgba(187, 247, 208, 0.36) 44%, rgba(255, 255, 255, 0.96) 86%);
 }
 
 .bb-shell .lang-row {
@@ -55,30 +55,30 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  margin-bottom: 14px;
+  margin-bottom: 18px;
 }
 
 .bb-shell .eyebrow {
   margin: 0;
   font-size: 11px;
-  font-weight: 600;
+  font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: rgba(208, 232, 228, 0.62);
+  color: rgba(15, 92, 68, 0.72);
 }
 
 .bb-shell .lang-switch {
   display: inline-flex;
   padding: 2px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(16, 138, 102, 0.18);
 }
 
 .bb-shell .lang-switch button {
   border: none;
   background: transparent;
-  color: rgba(226, 240, 238, 0.68);
+  color: #4b6b5e;
   font-size: 11px;
   font-weight: 600;
   padding: 4px 10px;
@@ -88,43 +88,72 @@ body {
 }
 
 .bb-shell .lang-switch button.is-active {
-  background: rgba(94, 234, 212, 0.18);
-  color: #7ee8ea;
+  background: #0f766e;
+  color: #ffffff;
+}
+
+.bb-shell .brand-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.bb-shell .brand-schematic {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  height: 50px;
+  flex-shrink: 0;
+  border-radius: 13px;
+  color: #0b4f3e;
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(16, 138, 102, 0.18);
+  box-shadow: 0 8px 20px -10px rgba(11, 79, 62, 0.25);
+}
+
+.bb-shell .brand-schematic svg {
+  width: 42px;
+  height: 42px;
+}
+
+.bb-shell .brand-schematic svg path[stroke="#67e8f9"] {
+  stroke: #0d9488;
 }
 
 .bb-shell .brand-logo {
   margin: 0;
-  font-size: clamp(42px, 6vw, 64px);
+  font-size: clamp(38px, 5.2vw, 56px);
   font-weight: 700;
   letter-spacing: -0.03em;
   line-height: 1.06;
 }
 
 .bb-shell .brand-main {
-  color: #ffffff;
+  color: #0b291e;
 }
 
 .bb-shell .brand-accent {
-  color: #67e8f9;
-  margin-left: 6px;
+  color: #0d9488;
+  margin-left: 5px;
 }
 
 .bb-shell .tagline {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   font-size: 15px;
   font-style: italic;
-  color: rgba(214, 232, 230, 0.72);
+  color: #3f5e52;
   line-height: 1.5;
 }
 
 .bb-shell .date-line {
   margin-top: 26px;
   font-size: 12px;
-  color: rgba(180, 212, 208, 0.5);
+  color: #5b786c;
 }
 
 .bb-shell .divider {
-  background: linear-gradient(180deg, transparent 8%, rgba(255, 255, 255, 0.10) 50%, transparent 92%);
+  background: linear-gradient(180deg, transparent 8%, rgba(16, 138, 102, 0.14) 50%, transparent 92%);
 }
 
 .bb-shell .right-pane {
@@ -133,8 +162,8 @@ body {
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: clamp(30px, 4.5vw, 48px);
-  background: linear-gradient(160deg, rgba(11, 22, 30, 0.92) 0%, #070d13 100%);
+  padding: clamp(28px, 4vw, 44px);
+  background: linear-gradient(160deg, #ffffff 0%, #f5fbf7 100%);
 }
 
 .bb-shell .right-pane h2 {
@@ -142,13 +171,13 @@ body {
   font-size: 24px;
   font-weight: 650;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: #0b291e;
 }
 
 .bb-shell .sub {
-  margin: 8px 0 24px;
+  margin: 8px 0 22px;
   font-size: 13px;
-  color: rgba(203, 219, 224, 0.65);
+  color: #5a7469;
 }
 
 .bb-shell button {
@@ -158,88 +187,88 @@ body {
 }
 
 .bb-shell button:focus-visible {
-  outline: 2px solid #67e8f9;
+  outline: 2px solid #0d9488;
   outline-offset: 3px;
 }
 
 .bb-shell .talk {
   width: 100%;
-  max-width: 310px;
-  min-height: 50px;
+  max-width: 340px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 10px;
-  border-radius: 10px;
-  background: rgba(15, 45, 58, 0.45);
-  border: 1px solid rgba(94, 214, 190, 0.30);
-  color: #7ee8ea;
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.12) 0%, rgba(13, 148, 136, 0.14) 100%);
+  border: 1px solid rgba(13, 148, 136, 0.32);
+  color: #0f6b5e;
   font-size: 14px;
   font-weight: 600;
   padding: 12px 18px;
 }
 
 .bb-shell .talk:hover:not(:disabled) {
-  background: rgba(20, 62, 76, 0.65);
-  border-color: rgba(103, 232, 249, 0.55);
-  box-shadow: 0 0 24px -8px rgba(103, 232, 249, 0.35);
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.20) 0%, rgba(13, 148, 136, 0.22) 100%);
+  border-color: rgba(13, 148, 136, 0.52);
+  box-shadow: 0 10px 24px -12px rgba(13, 148, 136, 0.35);
 }
 
 .bb-shell .right-pane.is-listening .talk {
-  background: rgba(22, 92, 74, 0.65);
-  border-color: #5eead4;
+  background: #0f766e;
+  border-color: #0f766e;
   color: #ffffff;
-  box-shadow: 0 0 0 4px rgba(94, 234, 212, 0.16);
+  box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.18);
 }
 
 .bb-shell .right-pane.is-speaking .talk {
-  box-shadow: 0 0 0 4px rgba(103, 232, 249, 0.16);
+  box-shadow: 0 0 0 4px rgba(13, 148, 136, 0.18);
 }
 
 .bb-shell .read {
-  margin-top: 14px;
-  min-height: 40px;
+  margin-top: 12px;
+  min-height: 38px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #d6e4e6;
+  background: #ffffff;
+  border: 1px solid rgba(11, 41, 30, 0.14);
+  color: #1f4234;
   font-size: 13px;
   font-weight: 500;
   padding: 8px 18px;
 }
 
 .bb-shell .read:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.28);
+  background: #f0faf4;
+  border-color: rgba(13, 148, 136, 0.34);
 }
 
 .bb-shell .status {
-  margin: 14px 0 0;
+  margin: 12px 0 0;
   font-size: 12px;
-  color: rgba(182, 212, 214, 0.65);
+  color: #537064;
   min-height: 18px;
 }
 
 .bb-shell .draft {
   width: 100%;
-  max-width: 340px;
-  margin-top: 16px;
+  max-width: 360px;
+  margin-top: 14px;
   padding: 14px 16px;
   border-radius: 12px;
-  background: rgba(16, 48, 46, 0.42);
-  border: 1px solid rgba(94, 214, 190, 0.25);
+  background: #eefaf4;
+  border: 1px solid rgba(16, 138, 102, 0.22);
   text-align: left;
 }
 
 .bb-shell .draft p {
   margin: 0;
-  font-size: 15px;
+  font-size: 14px;
   line-height: 1.5;
-  color: #f3f9f9;
+  color: #0b291e;
   overflow-wrap: anywhere;
 }
 
@@ -253,34 +282,49 @@ body {
 .bb-shell .actions button {
   flex: 1;
   border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  background: rgba(255, 255, 255, 0.04);
-  color: #dbe9eb;
+  border: 1px solid rgba(11, 41, 30, 0.14);
+  background: #ffffff;
+  color: #1c3a2e;
   font-size: 12px;
   font-weight: 600;
   padding: 7px 10px;
 }
 
 .bb-shell .actions button.primary {
-  background: rgba(45, 212, 191, 0.18);
-  border-color: rgba(94, 234, 212, 0.45);
-  color: #7ee8ea;
+  background: #0f766e;
+  border-color: #0f766e;
+  color: #ffffff;
 }
 
-.bb-shell .entries {
+.bb-shell .history-wrap {
   width: 100%;
-  max-width: 340px;
+  max-width: 360px;
   margin-top: 18px;
-  max-height: 165px;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid rgba(16, 138, 102, 0.12);
   text-align: left;
 }
 
-.bb-shell .entries:empty {
-  display: none;
+.bb-shell .history-head {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #5d7b6f;
+  margin-bottom: 8px;
+}
+
+.bb-shell .entries {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bb-shell .empty-history {
+  margin: 0;
+  font-size: 12px;
+  color: #6b877b;
+  padding: 8px 0;
 }
 
 .bb-shell .entries article {
@@ -290,8 +334,8 @@ body {
   gap: 10px;
   padding: 10px 12px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #f5fbf7;
+  border: 1px solid rgba(16, 138, 102, 0.14);
 }
 
 .bb-shell .entries article .entry-body {
@@ -302,21 +346,22 @@ body {
 .bb-shell .entries article time {
   display: block;
   font-size: 11px;
-  color: rgba(126, 232, 234, 0.72);
+  font-weight: 600;
+  color: #0d9488;
 }
 
 .bb-shell .entries article p {
   margin: 3px 0 0;
   font-size: 13px;
   line-height: 1.45;
-  color: #e6f0f2;
+  color: #102e22;
   overflow-wrap: anywhere;
 }
 
 .bb-shell .entries .del-btn {
   border: none;
   background: transparent;
-  color: rgba(255, 255, 255, 0.35);
+  color: #8ba399;
   font-size: 15px;
   line-height: 1;
   padding: 2px 5px;
@@ -324,8 +369,8 @@ body {
 }
 
 .bb-shell .entries .del-btn:hover {
-  color: #fda4af;
-  background: rgba(253, 164, 175, 0.1);
+  color: #be123c;
+  background: rgba(190, 18, 60, 0.08);
 }
 
 .bb-shell [hidden] {
@@ -345,7 +390,7 @@ body {
 
   .bb-shell .divider {
     height: 1px;
-    background: linear-gradient(90deg, transparent 8%, rgba(255, 255, 255, 0.12) 50%, transparent 92%);
+    background: linear-gradient(90deg, transparent 8%, rgba(16, 138, 102, 0.14) 50%, transparent 92%);
   }
 
   .bb-shell .left-pane,
