@@ -1,0 +1,177 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Count 6 /Kids [6 0 R 8 0 R 10 0 R 12 0 R 14 0 R 16 0 R] >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Length 702 >>
+stream
+0.975 0.965 0.925 rg 0 0 800 450 re f
+0.11 0.245 0.205 rg
+BT /B 13 Tf 48 398 Td (BHOJAN BOL) Tj ET
+BT /B 30 Tf 48 341 Td (A voice register for school meals) Tj ET
+0.72 0.55 0.34 rg 48 318 700 2 re f
+0.11 0.245 0.205 rg
+BT /R 16 Tf 48 285 Td (A teacher tastes the school meal and speaks a short observation in Hindi.) Tj ET
+BT /R 16 Tf 48 262 Td (The register reads it back. The teacher can correct it and explicitly) Tj ET
+BT /R 16 Tf 48 239 Td (confirm the words before the observation is saved.) Tj ET
+BT /R 16 Tf 48 216 Td () Tj ET
+BT /R 16 Tf 48 193 Td (Public infrastructure and civic services | Round 2 prototype) Tj ET
+BT /B 10 Tf 48 28 Td (BHOJAN BOL) Tj ET
+BT /R 10 Tf 715 28 Td (1 / 6) Tj ET
+endstream
+endobj
+6 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 5 0 R >>
+endobj
+7 0 obj
+<< /Length 849 >>
+stream
+0.975 0.965 0.925 rg 0 0 800 450 re f
+0.11 0.245 0.205 rg
+BT /B 13 Tf 48 398 Td (THE RECORDING GAP) Tj ET
+BT /B 30 Tf 48 341 Td (A tasted meal can still go undocumented) Tj ET
+0.72 0.55 0.34 rg 48 318 700 2 re f
+0.11 0.245 0.205 rg
+BT /R 16 Tf 48 285 Td (In a CAG inspection of 60 schools, teachers or cooks had tasted the) Tj ET
+BT /R 16 Tf 48 262 Td (meal in 25. Only five of those 25 maintained a tasting register.) Tj ET
+BT /R 16 Tf 48 239 Td () Tj ET
+BT /R 16 Tf 48 216 Td (This sample documents a gap. It does not establish why entries were) Tj ET
+BT /R 16 Tf 48 193 Td (missing. Our pilot will test whether voice makes recording easier.) Tj ET
+BT /R 16 Tf 48 170 Td () Tj ET
+BT /R 16 Tf 48 147 Td (Source: CAG, Audit Report No. 9, PM POSHAN, section 3.3.2.3.) Tj ET
+BT /B 10 Tf 48 28 Td (BHOJAN BOL) Tj ET
+BT /R 10 Tf 715 28 Td (2 / 6) Tj ET
+endstream
+endobj
+8 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 7 0 R >>
+endobj
+9 0 obj
+<< /Length 943 >>
+stream
+0.975 0.965 0.925 rg 0 0 800 450 re f
+0.11 0.245 0.205 rg
+BT /B 13 Tf 48 398 Td (WHO IT SERVES) Tj ET
+BT /B 30 Tf 48 341 Td (Start with the teacher on meal duty) Tj ET
+0.72 0.55 0.34 rg 48 318 700 2 re f
+0.11 0.245 0.205 rg
+BT /R 16 Tf 48 285 Td (Primary user: the teacher who records a tasting observation at school.) Tj ET
+BT /R 16 Tf 48 262 Td (Initial segment: Hindi-speaking staff with a microphone and browser.) Tj ET
+BT /R 16 Tf 48 239 Td () Tj ET
+BT /R 16 Tf 48 216 Td (PM POSHAN covered about 10.36 lakh institutions in 2024-25.) Tj ET
+BT /R 16 Tf 48 193 Td (This is the program's scale. The reachable segment depends on school) Tj ET
+BT /R 16 Tf 48 170 Td (approval, device access, connectivity and register requirements.) Tj ET
+BT /R 16 Tf 48 147 Td () Tj ET
+BT /R 16 Tf 48 124 Td (Source: Ministry of Education, Rajya Sabha question 3546 \(2025\).) Tj ET
+BT /B 10 Tf 48 28 Td (BHOJAN BOL) Tj ET
+BT /R 10 Tf 715 28 Td (3 / 6) Tj ET
+endstream
+endobj
+10 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 9 0 R >>
+endobj
+11 0 obj
+<< /Length 905 >>
+stream
+0.975 0.965 0.925 rg 0 0 800 450 re f
+0.11 0.245 0.205 rg
+BT /B 13 Tf 48 398 Td (THE CORE FLOW) Tj ET
+BT /B 30 Tf 48 341 Td (Speak, listen, correct and confirm) Tj ET
+0.72 0.55 0.34 rg 48 318 700 2 re f
+0.11 0.245 0.205 rg
+BT /R 16 Tf 48 285 Td (1. Tap the microphone and describe the meal in Hindi.) Tj ET
+BT /R 16 Tf 48 262 Td (2. Hear the complete draft. Say the correction command to replace it.) Tj ET
+BT /R 16 Tf 48 239 Td (3. Confirm by voice. The server timestamps the observation in SQLite.) Tj ET
+BT /R 16 Tf 48 216 Td (4. Reopen the register and ask for today's latest confirmed remark.) Tj ET
+BT /R 16 Tf 48 193 Td () Tj ET
+BT /R 16 Tf 48 170 Td (The app records a human observation. Decisions about serving a meal) Tj ET
+BT /R 16 Tf 48 147 Td (remain with school staff. No names or student data are required.) Tj ET
+BT /B 10 Tf 48 28 Td (BHOJAN BOL) Tj ET
+BT /R 10 Tf 715 28 Td (4 / 6) Tj ET
+endstream
+endobj
+12 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 11 0 R >>
+endobj
+13 0 obj
+<< /Length 1022 >>
+stream
+0.975 0.965 0.925 rg 0 0 800 450 re f
+0.11 0.245 0.205 rg
+BT /B 13 Tf 48 398 Td (DEPENDENCIES) Tj ET
+BT /B 30 Tf 48 341 Td (No paid API or account to run the prototype) Tj ET
+0.72 0.55 0.34 rg 48 318 700 2 re f
+0.11 0.245 0.205 rg
+BT /R 16 Tf 48 285 Td (Browser speech recognition may use the vendor's online service.) Tj ET
+BT /R 16 Tf 48 262 Td (Hindi readback depends on a voice available on the device. Network) Tj ET
+BT /R 16 Tf 48 239 Td (failure, noise and lost negation can affect the result. The app reads) Tj ET
+BT /R 16 Tf 48 216 Td (the draft back and requires confirmation before writing to the register.) Tj ET
+BT /R 16 Tf 48 193 Td () Tj ET
+BT /R 16 Tf 48 170 Td (FastAPI and SQLite run in Docker with a persistent volume. Initial) Tj ET
+BT /R 16 Tf 48 147 Td (setup downloads packages. A school deployment would need device) Tj ET
+BT /R 16 Tf 48 124 Td (support, backups and school approval. No audio is stored by our app.) Tj ET
+BT /B 10 Tf 48 28 Td (BHOJAN BOL) Tj ET
+BT /R 10 Tf 715 28 Td (5 / 6) Tj ET
+endstream
+endobj
+14 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 13 0 R >>
+endobj
+15 0 obj
+<< /Length 1091 >>
+stream
+0.975 0.965 0.925 rg 0 0 800 450 re f
+0.11 0.245 0.205 rg
+BT /B 13 Tf 48 398 Td (LAUNCH PLAN) Tj ET
+BT /B 30 Tf 48 341 Td (Pilot at one willing school near Amalner) Tj ET
+0.72 0.55 0.34 rg 48 318 700 2 re f
+0.11 0.245 0.205 rg
+BT /R 16 Tf 48 285 Td (Invite a headteacher and the teacher responsible for tasting records.) Tj ET
+BT /R 16 Tf 48 262 Td (Observe their current register and confirm what the school accepts.) Tj ET
+BT /R 16 Tf 48 239 Td (For one week compare completion time, corrections and days used.) Tj ET
+BT /R 16 Tf 48 216 Td () Tj ET
+BT /R 16 Tf 48 193 Td (Proposed pilot target: four of five duty days with a voluntary entry;) Tj ET
+BT /R 16 Tf 48 170 Td (check every saved observation against what the teacher meant.) Tj ET
+BT /R 16 Tf 48 147 Td (If the teacher must copy every entry onto paper, test an accepted) Tj ET
+BT /R 16 Tf 48 124 Td (print format first. Expand to three schools after repeat use, then) Tj ET
+BT /R 16 Tf 48 101 Td (evaluate Marathi speech on their actual devices.) Tj ET
+BT /B 10 Tf 48 28 Td (BHOJAN BOL) Tj ET
+BT /R 10 Tf 715 28 Td (6 / 6) Tj ET
+endstream
+endobj
+16 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 800 450] /Resources << /Font << /R 3 0 R /B 4 0 R >> >> /Contents 15 0 R >>
+endobj
+xref
+0 17
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000149 00000 n 
+0000000219 00000 n 
+0000000294 00000 n 
+0000001046 00000 n 
+0000001180 00000 n 
+0000002079 00000 n 
+0000002213 00000 n 
+0000003206 00000 n 
+0000003341 00000 n 
+0000004297 00000 n 
+0000004433 00000 n 
+0000005507 00000 n 
+0000005643 00000 n 
+0000006786 00000 n 
+trailer
+<< /Size 17 /Root 1 0 R >>
+startxref
+6922
+%%EOF
