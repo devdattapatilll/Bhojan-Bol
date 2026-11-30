@@ -1,0 +1,36 @@
+name: Verify register
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start without secrets
+        run: docker compose up -d --build
+      - name: Check Hindi page, confirmed note, retry and persistence
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused http://localhost:3000/ > /tmp/home.html
+          grep -q 'स्वाद रजिस्टर' /tmp/home.html
+          base=http://localhost:3000/api
+          note='{"id":"14204675-4e25-49ef-a912-e6c52020a88a","text":"चावल ठीक से नहीं पका था।"}'
+          for attempt in 1 2; do
+            curl -fsS -H 'Content-Type: application/json' -d "$note" "$base/entries" > /tmp/entry.json
+          done
+          docker compose down
+          docker compose up -d
+          curl -fsS --retry 15 --retry-delay 2 --retry-connrefused "$base/today" > /tmp/today.json
+          python - <<'PY'
+          import json
+          entries = json.load(open('/tmp/today.json'))
+          assert len(entries) == 1, entries
+          assert entries[0]['text'] == 'चावल ठीक से नहीं पका था।'
+          PY
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down -v
