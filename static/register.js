@@ -250,6 +250,10 @@ export function mountRegister(root, db) {
       const key = node.dataset.i18n;
       if (dict[key]) node.textContent = dict[key];
     }
+    if (ui.brandMain && ui.brandAccent) {
+      ui.brandMain.textContent = lang === 'hi' ? 'भोजन' : 'Bhojan';
+      ui.brandAccent.textContent = lang === 'hi' ? 'बोल' : 'Bol';
+    }
     ui.talkLabel.textContent = isListening ? dict.stop : dict.start;
     if (ui.readLabel) ui.readLabel.textContent = dict.readLatest;
     ui.save.textContent = dict.save;
@@ -351,12 +355,24 @@ export function mountRegister(root, db) {
     return latestEntries;
   }
 
-  function speakWithBrowser(message, stamp, next) {
+  function pickSingleVoice(wantHindi) {
     loadVoices();
+    const femaleHint = /(swara|heera|neerja|kalpana|zira|samantha|aria|jenny|female|google हिन्दी|google uk english female)/i;
+    const maleHint = /(david|mark|ravi|hemant|madhur|prabhat|george|daniel|guy|\bmale\b)/i;
+    const langVoices = voices.filter(v => (wantHindi ? /^hi([-_]|$)/i : /^en([-_]|$)/i).test(v.lang));
+    const preferredFemale =
+      langVoices.find(v => femaleHint.test(v.name)) ||
+      voices.find(v => femaleHint.test(v.name) && /^(hi|en)/i.test(v.lang)) ||
+      langVoices.find(v => !maleHint.test(v.name)) ||
+      voices.find(v => /^(hi|en)/i.test(v.lang) && !maleHint.test(v.name)) ||
+      langVoices[0] ||
+      voices[0];
+    return preferredFemale || null;
+  }
+
+  function speakWithBrowser(message, stamp, next) {
     const wantHindi = hasDevanagari(message) || lang === 'hi';
-    const voice = wantHindi
-      ? voices.find(v => /^hi([-_]|$)/i.test(v.lang))
-      : voices.find(v => /^en([-_]|$)/i.test(v.lang));
+    const voice = pickSingleVoice(wantHindi);
     if (!speech || (!voice && !voices.length)) {
       setCaptureState('');
       sayStatus(t().ttsMissing);
@@ -364,7 +380,7 @@ export function mountRegister(root, db) {
       return;
     }
     const utterance = new SpeechSynthesisUtterance(message);
-    utterance.lang = wantHindi ? 'hi-IN' : 'en-IN';
+    utterance.lang = voice?.lang || (wantHindi ? 'hi-IN' : 'en-IN');
     if (voice) utterance.voice = voice;
     setCaptureState('speaking');
     sayStatus(t().speaking);

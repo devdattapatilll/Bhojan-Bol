@@ -34,7 +34,7 @@ body {
   min-height: 470px;
   border-radius: 22px;
   overflow: hidden;
-  border: 1px solid rgba(16, 138, 102, 0.18);
+  border: 2px solid #0b4f3e;
   background: #ffffff;
   box-shadow:
     0 28px 80px -28px rgba(11, 58, 42, 0.16),
