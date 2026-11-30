@@ -1,6 +1,6 @@
 
 .bb-shell,.bb-shell *{box-sizing:border-box}
-.bb-shell{--ink:#223a32;--paper:#f9f7ee;--line:#cecfc2;--rust:#9c4328;color:var(--ink);background:var(--paper);min-height:100vh;font-family:"Nirmala UI","Noto Sans Devanagari",system-ui,sans-serif;text-align:left}
+.bb-shell{--ink:#223a32;--paper:#f9f7ee;--line:#cecfc2;--rust:#9c4328;color:var(--ink);background:var(--paper);min-height:100vh;font-family:"Noto Serif Devanagari","Kokila","Nirmala UI",serif;text-align:left}
 .bb-shell .mast,.bb-shell main,.bb-shell footer{max-width:1120px;margin:auto;padding-inline:clamp(20px,5vw,64px)}
 .bb-shell .mast{height:80px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line)}
 .bb-shell .brand{display:flex;gap:12px;align-items:center;font-size:24px}
@@ -42,4 +42,4 @@
 .bb-shell .help p{line-height:1.8;margin:12px 0 0}
 .bb-shell footer{display:flex;justify-content:space-between;padding-block:10px 28px;color:#667168;font-size:13px}
 .bb-shell button:disabled{opacity:.55;cursor:default}
-@media(max-width:700px){.bb-shell .columns{grid-template-columns:1fr}.bb-shell .title{display:block;margin:24px 0 18px}.bb-shell .title time{display:block;margin-top:8px}.bb-shell .mast{height:66px}.bb-shell .capture h2{margin-top:18px}.bb-shell .capture h2 br{display:none}.bb-shell .capture h2 br:after{content:" "}}
+@media(max-width:700px){.bb-shell .columns{grid-template-columns:1fr}.bb-shell .title{display:block;margin:24px 0 18px}.bb-shell .title time{display:block;margin-top:8px}.bb-shell .mast{height:66px}.bb-shell .capture h2{margin-top:18px}.bb-shell .capture h2 br{display:inline}.bb-shell .capture h2 br:after{content:" "}}
