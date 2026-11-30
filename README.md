@@ -2,9 +2,20 @@
 
 A Hindi voice-first school meal tasting register for one demo school. A teacher dictates an observation, hears the draft, corrects or cancels it, and explicitly confirms before it enters the register. The most recent confirmed observation for the current day in India can be recalled by voice.
 
+## Start on Windows
+
+Start Docker Desktop and wait for its engine to run. Download and extract the repository ZIP (or run `git pull --ff-only` in an existing clone). Double-click **Start-Bhojan-Bol.cmd** inside the extracted project. It builds the app, waits for it to accept requests, checks the local page, and opens it in your browser. Leave Docker Desktop running while using it.
+
+`localhost` points to the computer opening the link. GitHub Actions tests its own temporary copy. It cannot run the app on your laptop. If startup fails, the launcher keeps its diagnostic output visible. If Docker reports that port 3000 is already allocated, open PowerShell in the project folder and run:
+
+```powershell
+$env:BHOJAN_PORT = "3001"
+.\Start-Bhojan-Bol.cmd
+```
+
 ## Run
 
-Install Docker with Compose, clone this repository, and run `docker compose up` from its root. The initial build needs internet to fetch Python and packages. Open http://localhost:3000 in desktop Chrome. Grant microphone access and use headphones if the laptop microphone picks up speaker output. No account, paid API, environment file or secret is needed. Port 3000 must be available. Run `docker compose down` to stop. A named volume retains entries across restarts. Removing the volume deletes the register.
+Install Docker with Compose, clone this repository, and run `docker compose up` from its root. The initial build needs internet to fetch Python and packages. Open http://localhost:3000 in desktop Chrome. Grant microphone access and use headphones if the laptop microphone picks up speaker output. No account, paid API, environment file or secret is needed. Port 3000 is the default. Set BHOJAN_PORT to use another host port. Run `docker compose down` to stop. A named volume retains entries across restarts. Removing the volume deletes the register.
 
 ## Try a live observation
 
