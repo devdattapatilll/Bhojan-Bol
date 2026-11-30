@@ -3,6 +3,9 @@ services:
     build: .
     ports:
       - "${BHOJAN_PORT:-3000}:3000"
+    environment:
+      - BHOJAN_STT_MODEL=${BHOJAN_STT_MODEL:-small}
+      - BHOJAN_TTS_VOICE=${BHOJAN_TTS_VOICE:-hi-IN-SwaraNeural}
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3000/', timeout=2).close()"]
       interval: 2s
