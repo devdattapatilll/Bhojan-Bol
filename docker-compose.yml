@@ -1,0 +1,9 @@
+services:
+  register:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - meal-register:/app/data
+volumes:
+  meal-register:
