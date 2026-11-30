@@ -1,7 +1,11 @@
+import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "4")
+os.environ.setdefault("ORT_NUM_THREADS", "4")
+
 from contextlib import asynccontextmanager, closing
 from datetime import datetime, time, timedelta, timezone
 import io
-import os
 from pathlib import Path
 import re
 import sqlite3
@@ -12,7 +16,7 @@ import urllib.request
 from uuid import UUID
 
 import edge_tts
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Query, UploadFile
 from fastapi.responses import Response
 from fastapi.staticfiles import StaticFiles
 import numpy as np
@@ -26,7 +30,8 @@ MODELS_DIR = DATA / "models"
 KOKORO_DIR = MODELS_DIR / "kokoro"
 IST = timezone(timedelta(hours=5, minutes=30))
 
-STT_MODEL = os.getenv("BHOJAN_STT_MODEL", "large-v3-turbo")
+STT_MODEL = os.getenv("BHOJAN_STT_MODEL", "small")
+STT_THREADS = min(4, os.cpu_count() or 4)
 TTS_VOICE_HI = os.getenv("BHOJAN_TTS_VOICE_HI", "hf_alpha")
 TTS_VOICE_EN = os.getenv("BHOJAN_TTS_VOICE_EN", "af_heart")
 EDGE_VOICE_HI = os.getenv("BHOJAN_EDGE_VOICE_HI", "hi-IN-SwaraNeural")
@@ -40,11 +45,8 @@ KOKORO_VOICES_URL = (
 )
 
 MAX_AUDIO_BYTES = 15 * 1024 * 1024
-BILINGUAL_PROMPT = (
-    "Ramesh ne mujhe ₹500 diye. Ramesh ko mujhe ₹500 dene hain. "
-    "I should give ₹500 to Ramesh. आज खिचड़ी चखी। "
-    "दर्ज करो, बदलें, रद्द करो, save, change, cancel, delete."
-)
+HINDI_PROMPT = "आज खिचड़ी चखी। दाल, चावल, रोटी। रमेश ने मुझे ₹500 दिए।"
+ENGLISH_PROMPT = "Ramesh gave me ₹500. Ramesh ne mujhe ₹500 diye."
 DEVANAGARI_RE = re.compile(r"[\u0900-\u097F]")
 
 _stt_model = None
@@ -54,7 +56,7 @@ _kokoro_lock = threading.Lock()
 
 
 def _get_stt_model():
-    """Lazily load and cache faster-whisper (large-v3-turbo) on first STT request."""
+    """Load and cache faster-whisper model optimized for low-latency CPU inference."""
     global _stt_model
     if _stt_model is not None:
         return _stt_model
@@ -67,6 +69,7 @@ def _get_stt_model():
                 STT_MODEL,
                 device="cpu",
                 compute_type="int8",
+                cpu_threads=STT_THREADS,
                 download_root=str(MODELS_DIR),
             )
     return _stt_model
@@ -91,7 +94,7 @@ def _download_file(url: str, dest: Path) -> None:
 
 
 def _get_kokoro():
-    """Lazily download and initialize Kokoro-82M ONNX + Tokenizer for Hindi & English."""
+    """Load and cache Kokoro-82M ONNX + Tokenizer for Hindi & English."""
     global _kokoro_bundle
     if _kokoro_bundle is not None:
         return _kokoro_bundle
@@ -108,13 +111,27 @@ def _get_kokoro():
     return _kokoro_bundle
 
 
+def _warm_cached_models() -> None:
+    """Preload already-cached voice models in background so first click has zero cold start."""
+    try:
+        if (MODELS_DIR / f"models--Systran--faster-whisper-{STT_MODEL}").exists():
+            _get_stt_model()
+    except Exception:
+        pass
+    try:
+        if (KOKORO_DIR / "kokoro-v1.0.onnx").exists() and (KOKORO_DIR / "voices-v1.0.bin").exists():
+            _get_kokoro()
+    except Exception:
+        pass
+
+
 def _load_audio_16k(audio_path: str) -> np.ndarray:
-    """Decode any browser audio format into 16kHz mono float32 PCM via ffmpeg."""
+    """Decode browser audio into 16kHz mono float32 PCM via ffmpeg."""
     cmd = [
         "ffmpeg",
         "-nostdin",
         "-threads",
-        "0",
+        "2",
         "-i",
         audio_path,
         "-f",
@@ -135,17 +152,20 @@ def _load_audio_16k(audio_path: str) -> np.ndarray:
 
 
 def _transcribe_file(audio_path: str, lang_hint: str = "auto") -> tuple[str, str]:
-    """Transcribe Hindi, English, or Hinglish speech using faster-whisper."""
+    """Transcribe Hindi, English, or Hinglish speech with fast greedy decoding."""
     audio = _load_audio_16k(audio_path)
     model = _get_stt_model()
     language = lang_hint if lang_hint in {"hi", "en"} else None
+    prompt = HINDI_PROMPT if language == "hi" else ENGLISH_PROMPT
     segments, info = model.transcribe(
         audio,
         language=language,
         task="transcribe",
-        beam_size=5,
-        vad_filter=True,
-        initial_prompt=BILINGUAL_PROMPT,
+        beam_size=1,
+        best_of=1,
+        condition_on_previous_text=False,
+        vad_filter=False,
+        initial_prompt=prompt,
     )
     text = " ".join(seg.text.strip() for seg in segments if seg.text.strip())
     return text.strip(), getattr(info, "language", language or "auto")
@@ -183,6 +203,7 @@ async def lifespan(app):
             id TEXT PRIMARY KEY, text TEXT NOT NULL, created TEXT NOT NULL
         )""")
         connection.execute("CREATE INDEX IF NOT EXISTS recorded ON entries(created)")
+    threading.Thread(target=_warm_cached_models, daemon=True).start()
     yield
 
 
@@ -251,7 +272,6 @@ async def text_to_speech(payload: TtsRequest):
             headers={"Cache-Control": "no-store"},
         )
     except Exception:
-        # Fallback to edge-tts if Kokoro ONNX weights are unavailable
         voice = (
             EDGE_VOICE_HI
             if (payload.lang == "hi" or DEVANAGARI_RE.search(phrase))
@@ -284,6 +304,15 @@ def today():
         rows = connection.execute("""SELECT id, text, created FROM entries
             WHERE created >= ? AND created < ? ORDER BY created DESC, rowid DESC
         """, bounds)
+        return [dict(row) for row in rows]
+
+
+@app.get("/api/recent")
+def recent(limit: int = Query(default=3, ge=1, le=20)):
+    with closing(database()) as connection:
+        rows = connection.execute("""SELECT id, text, created FROM entries
+            ORDER BY created DESC, rowid DESC LIMIT ?
+        """, (limit,))
         return [dict(row) for row in rows]
 
 
